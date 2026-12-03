@@ -133,7 +133,7 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 | P7.7 | Weekly/monthly digest job | Done | D-102 |
 | P7.8 | Indian Kanoon adapter (optional) | Not done (optional, paid) | D-103 |
 
-**Phase 7 checks (03-12-2026):** backend 309 passed (SQLite settings), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 70 Vitest, typecheck, lint, build clean; Playwright e2e 11/11 passed.
+**Phase 7 checks (03-12-2026):** backend 310 passed (92% coverage) (SQLite settings), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 70 Vitest, typecheck, lint, build clean; Playwright e2e 11/11 passed.
 
 ## Part B features
 

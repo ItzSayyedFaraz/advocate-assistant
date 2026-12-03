@@ -279,6 +279,8 @@ def run_ingest(run_id: int) -> None:
                 f"The download stopped ({type(exc).__name__}) after {stored} judgments; they are kept. "
                 "Run the same import again - judgments already stored are skipped."
             )
+            if stored and p.get("embed", True):
+                embed_pending()  # what was stored is still searchable by meaning
         else:
             message = f"Import failed ({type(exc).__name__})."
     IngestRun.objects.filter(pk=run_id).update(

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.db import connection
-from django.db.models import Q, QuerySet
+from django.db.models import Case, Q, QuerySet, Value, When
 
 from . import embeddings
 from .models import Judgment, JudgmentParagraph, Section
@@ -191,7 +191,12 @@ def search_sections(params, page: int = 1) -> tuple[list[Hit], int]:
     if q:
         in_text = _text_filter(qs, q, mode)
         in_heading = qs.filter(*[Q(heading__icontains=w) for w in (terms(q) if mode != "phrase" else [q])])
-        qs = qs.filter(Q(pk__in=in_text.values("pk")) | Q(pk__in=in_heading.values("pk")))
+        qs = qs.filter(Q(pk__in=in_text.values("pk")) | Q(pk__in=in_heading.values("pk"))).annotate(
+            heading_hit=Case(When(pk__in=in_heading.values("pk"), then=Value(0)), default=Value(1))
+        )
+        order = ["heading_hit", "act__short_title", "order"]  # sections named after the words come first
+    else:
+        order = ["act__short_title", "order"]
     total = qs.count()
-    rows = qs.order_by("act__short_title", "order")[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
+    rows = qs.order_by(*order)[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
     return [Hit(s, None, snippet(s.text, q) if q else s.text[:280]) for s in rows], total

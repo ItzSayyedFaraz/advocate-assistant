@@ -578,3 +578,13 @@ def test_network_drop_keeps_imported_judgments_and_says_how_to_resume(fake_bucke
     run.refresh_from_db()
     assert run.status == "failed" and Judgment.objects.count() == 1
     assert "after 1 judgments; they are kept" in run.message and "Run the same import again" in run.message
+    assert JudgmentParagraph.objects.filter(embedding__isnull=True).count() == 0
+
+
+def test_act_search_puts_sections_named_after_the_words_first(api):
+    make_act("demo2", "The Demo Act, 2023", [
+        ("2", "Definitions", "In this Act, cheating has the meaning given in section 9."),
+        ("9", "Cheating", "Whoever deceives any person is said to cheat."),
+    ])  # fmt: skip
+    r = api.get("/api/v1/library/search/", {"type": "acts", "q": "cheating"}).json()
+    assert [x["number"] for x in r["results"]] == ["9", "2"]
