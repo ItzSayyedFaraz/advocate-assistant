@@ -27,5 +27,6 @@ ignore = ["S101"]  # assert is fine in tests
 "apps/clients/views.py" = ["E501"]
 "tests/test_tools.py" = ["S105", "S106", "E501"]
 "tests/test_client_door.py" = ["S105", "S106", "E501"]
+"tests/test_library.py" = ["S105", "S106", "E501"]
 "apps/drafting/library.py" = ["E501"]
 "apps/drafting/render.py" = ["E501"]

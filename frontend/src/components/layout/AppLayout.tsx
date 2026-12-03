@@ -33,6 +33,7 @@ export function AppLayout() {
           { to: "/app/appointments", label: t("nav.appointments") },
           { to: "/app/messages", label: t("nav.messages") },
         ] : []),
+        ...(["advocate", "junior", "staff", "admin"].includes(me.account_type) ? [{ to: "/app/research", label: t("nav.research") }] : []),
         ...(active ? [
           { to: "/app/cases", label: t("nav.cases") },
           { to: "/app/tasks", label: t("nav.tasks") },

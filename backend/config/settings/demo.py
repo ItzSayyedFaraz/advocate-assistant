@@ -24,3 +24,4 @@ DATABASES["default"].setdefault("OPTIONS", {}).update({"timeout": 20, "transacti
 
 # Local demo only: show the client directory (off by default until the legal review, D-084).
 FEATURE_PUBLIC_DIRECTORY = env.bool("FEATURE_PUBLIC_DIRECTORY", default=True)  # noqa: F405
+LIBRARY_INGEST_RUNNER = "thread"

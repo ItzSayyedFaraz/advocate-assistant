@@ -89,6 +89,18 @@ Transitive scan of all 265 installed npm packages: MIT 210, Apache-2.0 22, ISC 1
 
 Frontend: no new packages (dictation uses the browser API; phonetic typing is our own code).
 
+### Phase 7 additions
+
+| Package / data | Version | Licence | Use |
+|---|---|---|---|
+| numpy | 2.3.5 | BSD-3-Clause | embedding vectors, cosine search on the laptop (SQLite fallback) |
+| pgvector (Python, already pinned) / pgvector extension | 0.5.1 / image 0.8.1 | MIT / PostgreSQL licence | vector column + HNSW index on PostgreSQL |
+| Indian Supreme Court Judgments dataset | — | **CC-BY-4.0** (data) | judgments; attribution shown in the app |
+| Indian High Court Judgments dataset | — | **CC-BY-4.0** (data) | judgments; attribution shown in the app |
+| India Code bare act text | — | Government of India legislation — **reuse terms to be confirmed by a lawyer** (Copyright Act s.52(1)(q) has conditions) | bare acts; "check the official text" note shown |
+
+Frontend: no new packages.
+
 ## Needs attention
 
 | Item | Licence | Where it is used | Status |
@@ -97,6 +109,7 @@ Frontend: no new packages (dictation uses the browser API; phonetic typing is ou
 | MinIO server/client | AGPL-3.0 | **removed** (D-067) | — |
 | lightningcss | MPL-2.0 | build-time only (inside Tailwind v4); not shipped to users | OK — file-level copyleft, unmodified |
 | caniuse-lite | CC-BY-4.0 (data) | build-time only (browserslist) | OK |
+| BNS→IPC correspondence table (CAPT Bhopal / BPR&D, © author) | unclear | **not imported** — reuse terms unclear (D-098) | needs owner/lawyer decision |
 | Mukta, Noto Sans Devanagari | OFL-1.1 | bundled fonts (frontend) and embedded in PDFs (`backend/assets/fonts`, licence file included) | OK — fonts may be bundled/embedded; cannot be sold on their own |
 
 

@@ -701,3 +701,35 @@ export interface ClientDashboardData {
   threads: ThreadInfo[];
   shared_files: { message: string; name: string; mime: string; size: number; from: string; created_at: string }[];
 }
+
+// ---- Research library (Phase 7)
+export interface LibrarySource { code: string; name: string; url: string; licence: string; attribution: string }
+export interface Provenance { source: LibrarySource; source_url: string; licence: string; retrieved_at: string; version: number; added_at: string }
+export interface JudgmentSummary {
+  public_id: string; case_name: string; case_number: string; court_level: "supreme" | "high"; court_name: string; bench: string;
+  neutral_citation: string; reported_citation: string; cnr: string; judges: string[]; decision_date: string | null;
+  added_at: string; disposal: string; text_status: "ok" | "needs_ocr";
+}
+export interface SectionSummary { act: { code: string; short_title: string; status: "in_force" | "repealed" }; number: string; heading: string; chapter: string }
+export interface JudgmentHit extends JudgmentSummary { paragraph: { number: number; label: string } | null; snippet: string; score: number | null }
+export interface SectionHit extends SectionSummary { snippet: string; score: number | null }
+export interface SearchPage<T> { count: number; page: number; page_size: number; results: T[] }
+export interface ResearchFolder { public_id: string; name: string; count: number | null }
+export interface ResearchBookmark {
+  public_id: string; folder: ResearchFolder | null; note: string; created_at: string; type: "judgment" | "section";
+  judgment?: JudgmentSummary; paragraph?: { number: number; label: string; text: string }; section?: SectionSummary;
+}
+export interface JudgmentDetail extends JudgmentSummary, Provenance {
+  page_count: number; paragraphs: { number: number; label: string; page: number; text: string }[]; bookmarks: ResearchBookmark[];
+}
+export interface ActInfo extends Provenance {
+  code: string; short_title: string; act_number: string; year: number; status: "in_force" | "repealed"; status_note: string; text_as_on: string; sections: number;
+}
+export interface ActDetail extends Omit<ActInfo, "sections"> { sections: { number: string; heading: string; chapter: string }[] }
+export interface SectionMappingInfo { relation: string; note: string; source_name: string; source_url: string; section: SectionSummary | null }
+export interface SectionDetail extends SectionSummary {
+  text: string; act_detail: Provenance & { text_as_on: string; status_note: string }; previous: string | null; next: string | null;
+  old_equivalents: SectionMappingInfo[]; new_equivalents: SectionMappingInfo[]; bookmarks: ResearchBookmark[];
+}
+export interface TopicFollowInfo { public_id: string; query: string; court_level: "" | "supreme" | "high"; frequency: "weekly" | "monthly"; email: boolean; last_sent_at: string | null }
+export interface AboutData { sources: (LibrarySource & { judgments: number; acts: number; last_added: string | null })[]; mappings: number }

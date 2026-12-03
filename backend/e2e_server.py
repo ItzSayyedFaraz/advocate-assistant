@@ -23,4 +23,8 @@ for folder in (".e2e_emails", ".e2e_private_media"):
 from django.core.management import execute_from_command_line  # noqa: E402
 
 execute_from_command_line(["manage.py", "migrate", "--noinput", "-v", "0"])
+
+import e2e_library_seed  # noqa: E402 - needs Django set up by the command above
+
+e2e_library_seed.seed()
 execute_from_command_line(["manage.py", "runserver", f"127.0.0.1:{port}", "--noreload"])

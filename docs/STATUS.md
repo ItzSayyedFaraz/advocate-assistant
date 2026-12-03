@@ -120,6 +120,21 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 
 **Phase 6 checks (03-12-2026):** backend 291 passed (93% coverage, SQLite settings), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older enum-name warnings); frontend 65 Vitest, typecheck, lint (0 warnings), build clean; Playwright e2e 10/10 passed.
 
+## Phase 7 — Research library (data)
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P7.1 | Ingestion pipeline as background runs with source, URL, licence, date retrieved, date published, version (+ content hash, run log) | Done | D-093, D-095; `manage.py library_ingest` |
+| P7.2 | Supreme Court + High Court judgments from the CC-BY-4.0 open datasets (tar streaming, sample limit) | Done | Laptop sample imported (see report) |
+| P7.3 | Bare acts from India Code (BNS, BNSS, BSA, IPC, CrPC, IEA, CPC, Constitution, HMA, SRA, Limitation, NI) | **Partly** — parser + importer done; **BNS imported (358 sections)**; the other 11 blocked: India Code returned 504 errors all day | D-097; rerun `library_ingest act` when the site responds |
+| P7.4 | IPC↔BNS, CrPC↔BNSS, IEA↔BSA mapping table (many-to-many, source noted) | **Partly** — table, CSV import, UI done; **no data loaded** (needs a source we may reuse — owner/lawyer decision) | D-098 |
+| P7.5 | Paragraph-numbered storage, full-text search (Postgres), embeddings (pgvector), filters | Done (Postgres paths written, not yet run on Postgres) | D-096, D-099, D-100 |
+| P7.6 | Bookmarks, highlights, notes, folders, follow topics | Done | D-101 |
+| P7.7 | Weekly/monthly digest job | Done | D-102 |
+| P7.8 | Indian Kanoon adapter (optional) | Not done (optional, paid) | D-103 |
+
+**Phase 7 checks (03-12-2026):** backend 309 passed (SQLite settings), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 70 Vitest, typecheck, lint, build clean; Playwright e2e 11/11 passed.
+
 ## Part B features
 
 ### B1 Roles
@@ -176,9 +191,9 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 | ID | Feature | Phase | Status |
 |---|---|---|---|
 | B6.1 | AI chat with sourced answers only | 8 | Not started |
-| B6.2 | Research library (judgments, bare acts, search, bookmarks, notes) | 7 | Not started |
-| B6.3 | Weekly/monthly digests | 7 | Not started |
-| B6.4 | Journals/commentaries slot ("not available yet") | 7 | Not started |
+| B6.2 | Research library (judgments, bare acts, search, bookmarks, notes) | 7 | Done (acts: BNS only so far; mapping data pending; save-to-case in Phase 8) |
+| B6.3 | Weekly/monthly digests | 7 | Done |
+| B6.4 | Journals/commentaries slot ("not available yet") | 7 | Done — none stored; "About the data" says headnotes/summaries are not copied (D-103) |
 
 ### B7 Forum
 | ID | Feature | Phase | Status |

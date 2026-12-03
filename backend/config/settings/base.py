@@ -7,6 +7,7 @@ All secrets and environment-specific values come from environment variables
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # /backend
 
@@ -145,6 +146,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": "20/min",  # login, signup, reset, verification, invite lookup (per IP)
         "triage": "60/hour",  # "describe your problem" suggestions (per IP / user)
+        "library_search": "120/min",  # research library search (per user)
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
@@ -177,6 +179,15 @@ CELERY_BEAT_SCHEDULE = {
     "task-reminders": {"task": "apps.tasks.tasks.dispatch_task_reminders", "schedule": 15 * 60},
     "stale-tool-jobs": {"task": "apps.utilities.tasks.fail_stale_tool_jobs", "schedule": 10 * 60},
     "appointments": {"task": "apps.appointments.tasks.appointment_housekeeping", "schedule": 5 * 60},
+    # Research library digests (India time): Mondays 07:30 and the 1st of each month 07:45
+    "library-weekly-digest": {
+        "task": "apps.library.tasks.weekly_digest",
+        "schedule": crontab(minute=30, hour=7, day_of_week=1),
+    },
+    "library-monthly-digest": {
+        "task": "apps.library.tasks.monthly_digest",
+        "schedule": crontab(minute=45, hour=7, day_of_month=1),
+    },
 }
 
 # --- Cache (throttling, login lockout). Redis/Valkey via CACHE_URL in Docker. ---
@@ -237,6 +248,12 @@ OLLAMA_TIMEOUT = env.int("OLLAMA_TIMEOUT", default=20)
 APPOINTMENT_HOLD_MINUTES = env.int("APPOINTMENT_HOLD_MINUTES", default=10)
 APPOINTMENT_MIN_LEAD_MINUTES = env.int("APPOINTMENT_MIN_LEAD_MINUTES", default=120)
 JITSI_BASE_URL = env("JITSI_BASE_URL", default="https://meet.jit.si")
+
+# Research library (Phase 7)
+LIBRARY_INGEST_RUNNER = env("LIBRARY_INGEST_RUNNER", default="celery")  # celery | thread | inline
+EMBEDDINGS_ENGINE = env("EMBEDDINGS_ENGINE", default="hashing")  # hashing (offline) | ollama
+OLLAMA_EMBED_MODEL = env("OLLAMA_EMBED_MODEL", default="all-minilm")
+EMBEDDING_DIMS = env.int("EMBEDDING_DIMS", default=384)  # must match the model; change = re-embed
 
 # --- Logging: never log passwords, tokens or confidential case text. --------
 LOGGING = {

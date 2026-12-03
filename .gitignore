@@ -39,3 +39,5 @@ node_modules.broken-*/
 
 # Logs
 *.log
+
+*.sqlite3-journal

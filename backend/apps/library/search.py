@@ -1,0 +1,197 @@
+"""Library search: keyword (all words), exact phrase, or semantic (embeddings), with filters.
+
+PostgreSQL uses full-text search (`simple` configuration, so Marathi/Hindi words are kept as
+they are) on a GIN index and pgvector for semantic search. SQLite (laptop tests) falls back to
+case-insensitive matching and a numpy cosine scan - same results shape, slower at scale.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+import numpy as np
+from django.contrib.postgres.search import SearchQuery, SearchVector
+from django.db import connection
+from django.db.models import Q, QuerySet
+
+from . import embeddings
+from .models import Judgment, JudgmentParagraph, Section
+
+PAGE_SIZE = 20
+SEMANTIC_TOP = 60
+TERM = re.compile(r"[\wऀ-ॿ]+", re.UNICODE)
+
+
+def terms(q: str) -> list[str]:
+    return [t for t in TERM.findall(q) if len(t) > 1][:12]
+
+
+def _pg() -> bool:
+    return connection.vendor == "postgresql"
+
+
+def _text_filter(qs: QuerySet, q: str, mode: str, field: str = "text") -> QuerySet:
+    if mode == "phrase":
+        if _pg():
+            return qs.annotate(_v=SearchVector(field, config="simple")).filter(
+                _v=SearchQuery(q, search_type="phrase", config="simple"), **{f"{field}__icontains": q}
+            )
+        return qs.filter(**{f"{field}__icontains": q})
+    words = terms(q)
+    if not words:
+        return qs.none()
+    if _pg():
+        return qs.annotate(_v=SearchVector(field, config="simple")).filter(
+            _v=SearchQuery(" ".join(words), search_type="plain", config="simple")
+        )
+    for w in words:
+        qs = qs.filter(**{f"{field}__icontains": w})
+    return qs
+
+
+def snippet(text: str, q: str, size: int = 280) -> str:
+    low = text.lower()
+    pos = -1
+    for w in [q.strip(), *terms(q)]:
+        if w and (pos := low.find(w.lower())) >= 0:
+            break
+    if pos < 0:
+        return text[:size] + ("…" if len(text) > size else "")
+    start = max(0, pos - size // 3)
+    out = text[start : start + size]
+    return ("…" if start else "") + out + ("…" if start + size < len(text) else "")
+
+
+def _semantic(qs: QuerySet, q: str, k: int = SEMANTIC_TOP) -> list[tuple[int, float]]:
+    """(pk, score) of the k closest rows (rows without an embedding are ignored)."""
+    vec = embeddings.embed([q])[0]
+    table = qs.model._meta.db_table
+    if _pg() and _has_vec(table):
+        ids = list(qs.values_list("pk", flat=True)[:200_000])
+        if not ids:
+            return []
+        literal = "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
+        with connection.cursor() as cur:
+            cur.execute(
+                f"SELECT id, 1 - (vec <=> %s::vector) FROM {table} "  # noqa: S608 - fixed table names
+                "WHERE vec IS NOT NULL AND id = ANY(%s) ORDER BY vec <=> %s::vector LIMIT %s",
+                [literal, ids, literal, k],
+            )
+            return [(pk, float(score)) for pk, score in cur.fetchall()]
+    rows = list(qs.filter(embedding__isnull=False).values_list("pk", "embedding")[:200_000])
+    if not rows:
+        return []
+    matrix = np.vstack([embeddings.from_bytes(e) for _, e in rows])
+    if matrix.shape[1] != vec.shape[0]:
+        return []  # stored with another model; re-embed needed
+    scores = matrix @ vec
+    best = np.argsort(-scores)[:k]
+    return [(rows[i][0], float(scores[i])) for i in best if scores[i] > 0]
+
+
+def _has_vec(table: str) -> bool:
+    with connection.cursor() as cur:
+        cur.execute(
+            "SELECT 1 FROM information_schema.columns WHERE table_name = %s AND column_name = 'vec'", [table]
+        )
+        return cur.fetchone() is not None
+
+
+@dataclass
+class Hit:
+    obj: object
+    paragraph: object | None
+    snippet: str
+    score: float | None = None
+
+
+def filter_judgments(params) -> QuerySet:
+    qs = Judgment.objects.all()
+    if v := params.get("court_level"):
+        qs = qs.filter(court_level=v)
+    if v := params.get("court"):
+        qs = qs.filter(Q(court_name__icontains=v) | Q(court__code=v))
+    if v := params.get("judge"):
+        qs = qs.filter(search_text__icontains=v.lower())
+    if v := params.get("case_name"):
+        qs = qs.filter(Q(case_name__icontains=v) | Q(case_number__icontains=v))
+    if v := params.get("citation"):
+        qs = qs.filter(
+            Q(neutral_citation__icontains=v) | Q(reported_citation__icontains=v) | Q(cnr__iexact=v)
+        )
+    if v := params.get("from"):
+        qs = qs.filter(decision_date__gte=v)
+    if v := params.get("to"):
+        qs = qs.filter(decision_date__lte=v)
+    if v := params.get("added_after"):
+        qs = qs.filter(added_at__gte=v)
+    return qs
+
+
+def search_judgments(params, page: int = 1) -> tuple[list[Hit], int]:
+    q = (params.get("q") or "").strip()
+    mode = params.get("mode") or "keyword"
+    judgments = filter_judgments(params)
+    if not q:
+        total = judgments.count()
+        page_qs = judgments.order_by("-decision_date", "-pk")[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
+        return [Hit(j, None, "") for j in page_qs], total
+
+    paragraphs = JudgmentParagraph.objects.filter(judgment__in=judgments)
+    if mode == "semantic":
+        best = _semantic(paragraphs, q)
+        by_judgment: dict[int, tuple[int, float]] = {}
+        para_judgment = dict(
+            JudgmentParagraph.objects.filter(pk__in=[pk for pk, _ in best]).values_list("pk", "judgment_id")
+        )
+        for pk, score in best:
+            by_judgment.setdefault(para_judgment[pk], (pk, score))
+        ordered = list(by_judgment.items())
+        total = len(ordered)
+        chunk = ordered[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
+        objs = Judgment.objects.in_bulk([jid for jid, _ in chunk])
+        paras = JudgmentParagraph.objects.in_bulk([pk for _, (pk, _) in chunk])
+        return [
+            Hit(objs[jid], paras[pk], snippet(paras[pk].text, q), round(score, 3))
+            for jid, (pk, score) in chunk
+        ], total
+
+    matching = _text_filter(paragraphs, q, mode)
+    by_meta = judgments.filter(
+        *[Q(search_text__icontains=w.lower()) for w in (terms(q) if mode != "phrase" else [q])]
+    )
+    ids = judgments.filter(Q(pk__in=matching.values("judgment_id")) | Q(pk__in=by_meta.values("pk")))
+    total = ids.count()
+    page_objs = list(ids.order_by("-decision_date", "-pk")[(page - 1) * PAGE_SIZE : page * PAGE_SIZE])
+    first: dict[int, JudgmentParagraph] = {}
+    for para in matching.filter(judgment__in=[j.pk for j in page_objs]).order_by("judgment_id", "number"):
+        first.setdefault(para.judgment_id, para)
+    hits = []
+    for j in page_objs:
+        para = first.get(j.pk)
+        hits.append(Hit(j, para, snippet(para.text, q) if para else ""))
+    return hits, total
+
+
+def search_sections(params, page: int = 1) -> tuple[list[Hit], int]:
+    q = (params.get("q") or "").strip()
+    mode = params.get("mode") or "keyword"
+    qs = Section.objects.select_related("act")
+    if v := params.get("act"):
+        qs = qs.filter(act__code=v)
+    if v := params.get("section"):
+        qs = qs.filter(number__iexact=v.strip())
+    if q and mode == "semantic":
+        best = _semantic(qs, q)
+        total = len(best)
+        chunk = best[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
+        objs = Section.objects.select_related("act").in_bulk([pk for pk, _ in chunk])
+        return [Hit(objs[pk], None, snippet(objs[pk].text, q), round(s, 3)) for pk, s in chunk], total
+    if q:
+        in_text = _text_filter(qs, q, mode)
+        in_heading = qs.filter(*[Q(heading__icontains=w) for w in (terms(q) if mode != "phrase" else [q])])
+        qs = qs.filter(Q(pk__in=in_text.values("pk")) | Q(pk__in=in_heading.values("pk")))
+    total = qs.count()
+    rows = qs.order_by("act__short_title", "order")[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
+    return [Hit(s, None, snippet(s.text, q) if q else s.text[:280]) for s in rows], total

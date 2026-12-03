@@ -208,6 +208,15 @@ erDiagram
 
 Indexes: GIN on `search_vector`, trigram on names/citations, HNSW on `embedding` (pgvector).
 
+**As built (Phase 7):**
+- `library.Source` (code, name, URL, licence, attribution) and `library.IngestRun` (kind, params, status, added/updated/skipped/failed counts, message).
+- Abstract provenance on `Judgment` and `Act`: source, source_key (unique per source), source_url, licence, retrieved_at, version, content_hash, ingest_run, added_at.
+- `library.Judgment`: court level/name/bench (+ optional FK to `core.Court`), case name/number, CNR, neutral + reported citation, judges (JSON), decision_date, disposal, language, text_status, page_count, search_text. Indexes on (court_level, decision_date), (court_name, decision_date), neutral_citation, added_at.
+- `library.JudgmentParagraph` (judgment, number unique per judgment, printed label, page, text, embedding bytes). Postgres: GIN full-text index + `vec vector(384)` HNSW index (migration 0002).
+- `library.Act` (code, short title, act number, year, status in force/repealed + note, text_as_on) and `library.Section` (act, number unique per act, order, heading, chapter, text, embedding; same Postgres indexes).
+- `library.SectionMapping` (old_section, new_section — either may be empty for new/dropped; relation; note; source_name required; source_url). CHECK at least one side; unique pair.
+- Private: `library.Folder` (owner, unique name), `library.Bookmark` (owner, folder, judgment [+ paragraph] **or** section — CHECK, note), `library.TopicFollow` (owner, query, court level, weekly/monthly, email, last_sent_at).
+
 ## 8. AI assistant (Phase 8)
 
 | Table | Key fields | Notes |
