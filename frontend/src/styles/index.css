@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Fonts are bundled locally (no Google Fonts CDN): Devanagari-safe for Marathi/Hindi. */
+@import "@fontsource/mukta/400.css";
+@import "@fontsource/mukta/600.css";
+@import "@fontsource/noto-sans-devanagari/400.css";
+@import "@fontsource/noto-sans-devanagari/600.css";
+
+/*
+ * Design tokens. Components use only these semantic names (bg-surface, text-fg-muted, …),
+ * never raw colours, so themes can change in one place.
+ */
+:root {
+  --color-bg: #f7f7f5;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f0efeb;
+  --color-fg: #1c1f24;
+  --color-fg-muted: #5b6270;
+  --color-border: #dcdad4;
+  --color-primary: #1e3a5f;
+  --color-primary-fg: #ffffff;
+  --color-primary-hover: #16304f;
+  --color-success: #1f7a4d;
+  --color-warning: #9a6200;
+  --color-danger: #b3261e;
+  --color-focus: #2f6fd1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #121417;
+    --color-surface: #1b1e23;
+    --color-surface-muted: #23272e;
+    --color-fg: #eceef1;
+    --color-fg-muted: #a6adb9;
+    --color-border: #343a43;
+    --color-primary: #8db4e8;
+    --color-primary-fg: #0d1b2c;
+    --color-primary-hover: #a9c6ee;
+    --color-success: #5cc493;
+    --color-warning: #e0ad4f;
+    --color-danger: #f08a82;
+    --color-focus: #8db4e8;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-fg: var(--color-fg);
+  --color-fg-muted: var(--color-fg-muted);
+  --color-border: var(--color-border);
+  --color-primary: var(--color-primary);
+  --color-primary-fg: var(--color-primary-fg);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-danger: var(--color-danger);
+  --color-focus: var(--color-focus);
+  --font-sans: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
+  --radius-card: 0.75rem;
+}
+
+html {
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Draft editor (Phase 4): document styles that match the PDF/Word export */
+.legal-editor { min-height: 24rem; outline: none; }
+.legal-editor:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 6px; }
+.legal-editor p { margin: 0 0 0.6em; }
+.legal-editor h1 { font-size: 1.4em; font-weight: 700; margin: 0.8em 0 0.4em; }
+.legal-editor h2 { font-size: 1.2em; font-weight: 700; margin: 0.8em 0 0.4em; }
+.legal-editor h3 { font-size: 1.05em; font-weight: 700; margin: 0.8em 0 0.4em; }
+.legal-editor ul { list-style: disc; padding-left: 1.6em; margin: 0 0 0.6em; }
+.legal-editor ol { list-style: decimal; padding-left: 1.6em; margin: 0 0 0.6em; }
+.legal-editor blockquote { margin: 0.5em 0 0.5em 1.5em; padding-left: 0.8em; border-left: 3px solid #999; }
+.legal-editor hr { border: 0; border-top: 1px solid #999; margin: 1em 0; }
+.legal-editor table { border-collapse: collapse; width: 100%; margin: 0.5em 0; table-layout: fixed; }
+.legal-editor td, .legal-editor th { border: 1px solid #555; padding: 4px 6px; vertical-align: top; }
+.legal-editor th { background: #f2f2f2; font-weight: 700; }
+.legal-editor .selectedCell { background: #dbeafe; }

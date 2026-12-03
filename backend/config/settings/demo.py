@@ -1,0 +1,23 @@
+"""Local demo without Docker: SQLite database, emails saved as files in backend/sent_emails/.
+
+Never use in production. Run: DJANGO_SETTINGS_MODULE=config.settings.demo python manage.py runserver
+"""
+
+import os
+
+os.environ.setdefault("DJANGO_SECRET_KEY", "demo-only-not-secret")
+os.environ.setdefault("DATABASE_URL", "sqlite:///demo.sqlite3")
+os.environ.setdefault("DJANGO_DEBUG", "true")
+
+from .base import *  # noqa: E402,F401,F403
+
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"  # noqa: F405
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"  # noqa: F405
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+CELERY_TASK_ALWAYS_EAGER = True  # no broker needed for the demo
+TOOL_JOB_RUNNER = "thread"  # PDF tools run in the background so the progress bar can be watched
+
+# SQLite: wait for a busy database instead of failing ("database is locked") when two
+# browsers write at the same time, and take the write lock at the start of each transaction.
+DATABASES["default"].setdefault("OPTIONS", {}).update({"timeout": 20, "transaction_mode": "IMMEDIATE"})  # noqa: F405

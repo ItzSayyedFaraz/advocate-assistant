@@ -1,0 +1,212 @@
+# Status — Advocate Assistant
+
+Last updated: 02-12-2026 (end of Phase 2)
+
+Status values: **Not started** · **In progress** · **Done** (Done = saved in DB + server permission + tests pass + loading/empty/error states + en/mr text, per PROMPT.md A8).
+
+## Phase 0 — Foundation
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P0.1 | Repository structure (`/backend`, `/frontend`, `/docs`) | Done | |
+| P0.2 | Docker Compose (Postgres+pgvector, Valkey/Redis, Mailpit, backend, worker, beat, frontend) | Written, **not run** | Docker is not installed on the dev laptop (see DECISIONS D-006). MinIO removed in Phase 4 (D-067) |
+| P0.3 | `.env.example`, README one-command setup | Done | |
+| P0.4 | Django project, 22 module apps, settings, Celery, OpenAPI, health endpoint | Done | `/api/v1/health/`, `/api/docs/` |
+| P0.5 | Custom user model (minimal) | Done | Needed before first migration (D-005) |
+| P0.6 | React app: routing, layout, en/mr switcher, design tokens, local Devanagari fonts | Done | |
+| P0.7 | Tests: pytest, Vitest, Playwright; GitHub Actions | Done | 3/3 Playwright passed locally; CI not yet run on GitHub (no remote) |
+| P0.8 | Docs: ARCHITECTURE, DATA_MODEL, STATUS, DECISIONS, DEPENDENCIES | Done | |
+
+## Phase 1 — Accounts, chambers, juniors, permissions
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P1.1 | Sign up (advocate / client), email verification, resend | Done | Non-enumerating responses (D-023) |
+| P1.2 | Login / logout, sessions, log out other devices, lockout after 10 failures | Done | Session epoch (D-025) |
+| P1.3 | Password reset (1-hour link) and change | Done | |
+| P1.4 | Optional TOTP 2FA + recovery codes (non-client accounts) | Done | Secret encrypted (D-024, D-026) |
+| P1.5 | Account types: client, advocate, junior, staff, admin, moderator | Done | Admin via `createsuperuser`; moderator set in Django admin |
+| P1.6 | Advocate profile (factual fields only), experience computed from enrolment date | Done | No rating/review/badge fields exist; test asserts this. Photo → Phase 6 (D-030) |
+| P1.7 | Enrolment certificate upload + verification status | Done | Admin decision in Django admin until Phase 10 (D-028) |
+| P1.8 | Chamber creation; invite juniors/staff; per-member permissions; suspend / reactivate / remove | Done | Reassigning work → Phases 2–3 (D-034) |
+| P1.9 | Audit log infrastructure + owner's activity log screen | Done | Append-only (ORM + Postgres trigger) |
+| P1.10 | Cross-chamber access tests | Done | `backend/tests/test_cross_chamber.py` |
+| P1.11 | English + Marathi UI and emails for all of the above | Done | Marathi needs native review (D-013) |
+
+## Phase 2 — Cases, clients, hearings, reminders, dashboard
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P2.1 | Clients (contact, WhatsApp no., language, notes) + search | Done | `clients.view` / `clients.edit` |
+| P2.2 | Fees ledger: fee agreed (per case), payments (cash/UPI/bank/cheque), expenses, outstanding, void with reason | Done | Records only (A6.2), D-046 |
+| P2.3 | Receipt PDF, Marathi-safe | Done | Chromium + embedded Noto Sans Devanagari; conjunct test (D-047) |
+| P2.4 | Cases with all B3.2 fields, type tags + custom tags, source tag, internal ref | Done | D-041, D-042 |
+| P2.5 | Configurable case types & stages (chamber copies of built-in types) | Done | 9 built-in types seeded |
+| P2.6 | Hearing diary per date, auto next date, versioned edits with reason, order copy upload | Done | D-043, D-052 |
+| P2.7 | Notes and date-wise case timeline | Done | |
+| P2.8 | Search, filters, sorting, saved filters | Done | D-051 |
+| P2.9 | Calendar (hearings; month / week / list) | Done | Tasks Phase 3, appointments Phase 6 (D-050) |
+| P2.10 | Hearing reminders (Celery beat, in-app + email, configurable, no duplicates) | Done | D-049 |
+| P2.11 | Click-to-send WhatsApp/SMS date and fee reminders, editable en/mr templates, logged | Done | D-048 |
+| P2.12 | Notifications page, unread badge, email preference, delivery log | Done | |
+| P2.13 | Dashboard with real counts + filters; metrics defined | Done | `docs/METRICS.md` |
+| P2.14 | Cross-chamber tests for every Phase 2 endpoint | Done | `test_cross_chamber.py` |
+
+**Phase 2 checks (02-12-2026):** backend 139 passed (94% coverage, SQLite settings), ruff clean; frontend 27 Vitest, typecheck, lint, build clean; Playwright e2e 6/6 passed.
+
+**Known issue (Windows dev only):** running Vitest from Git Bash with a lower-case drive (`cd /d/...`, giving `d:\...`) fails every file with "Vitest failed to find the current suite". Run it from `D:\...` (PowerShell or `cd D:/...`). CI runs on Linux and is not affected.
+
+## Phase 3 — Tasks, activity board, GitHub-style review & approvals
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P3.1 | Tasks: assignment, deadline, priority, description, case link, comments, status history | Done | D-060, D-061 |
+| P3.2 | Shared Kanban activity board (6 columns), "My tasks", workload view | Done | D-064 |
+| P3.3 | Task deadline reminders (in-app + email, no duplicates); tasks on calendar and dashboard | Done | D-063 |
+| P3.4 | Reassign a member's open work (owner) ; activity log filter by member | Done | D-062, D-064 |
+| P3.5 | Versioned records: official (main) version, working copies, commits with messages, locked merged versions, immutable history | Done | D-053, D-059 |
+| P3.6 | Submit for review, side-by-side diff (Unicode-safe), paragraph comments, approve & merge / request changes / reject, withdraw | Done | D-054 |
+| P3.7 | Conflict warning; update copy with per-paragraph choice | Done | D-055 |
+| P3.8 | Configurable approval rules (actions × exempt members); gated hearing outcomes, payments/expenses, client messages, notes | Done | D-056, D-057 |
+| P3.9 | Nobody approves own work (server + DB constraint), tested | Done | D-058 |
+| P3.10 | Cross-chamber tests for every Phase 3 endpoint | Done | `test_reviews.py` |
+
+**Phase 3 checks (02-12-2026):** backend 193 passed (94% coverage, SQLite settings), ruff + format clean, no missing migrations, OpenAPI schema 0 errors; frontend 32 Vitest, typecheck, lint (0 warnings), build clean; Playwright e2e 7/7 passed (phase 3 flow run 4× without failures).
+
+## Phase 4 — Documents, editor, templates, downloads
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P4.1 | Case document workspace: upload, folders, tags, versions, preview, search inside PDF/Word text, archive (never delete) | Done | D-071 |
+| P4.2 | Signed short-lived download/preview links; file checks (content type, macros, zip bomb, size) | Done | D-070, D-071 |
+| P4.3 | Storage adapter: local disk + S3-compatible | Done | D-067 (owner decision) |
+| P4.4 | TipTap editor: headings, numbered/bullet lists, tables, alignment, bold/italic/underline/strike, undo/redo, find & replace, autosave, versions + comparison, page setup, header/footer, page numbers, letterhead, print | Done | D-072, D-073, D-074 |
+| P4.5 | Court-format presets (editable copies, "Unverified" until approved, cause title / verification / signature blocks) | Done | D-069 |
+| P4.6 | Export PDF (Chromium) and DOCX (python-docx); Marathi conjunct letters tested in both | Done | D-068 |
+| P4.7 | Template library (Vakalatnama + 8 kinds, English & Marathi, Unverified), fill from case, own templates | Done | D-069 |
+| P4.8 | Personal downloads area (letterhead, filled vakalatnamas, formats, saved exports) | Done | |
+| P4.9 | Drafts use the commit / review / merge workflow (incl. rich formatting through merges) | Done | D-072 |
+| P4.10 | Cross-chamber tests for every Phase 4 endpoint | Done | `test_documents.py`, `test_drafting.py` |
+
+**Phase 4 checks (03-12-2026):** backend 253 passed (92% coverage, SQLite settings), ruff + format clean, no missing migrations, OpenAPI 0 errors; frontend 38 Vitest, typecheck, lint (0 warnings), build clean; Playwright e2e 8/8 passed (phase 4 flow also passes from a cold Vite cache).
+
+## Phase 5 — Utilities: dictation, Marathi typing, PDF tools, OCR
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P5.1 | Dictation (browser speech, mr-IN / hi-IN / en-IN) behind an adapter; live text, recording indicator, spoken commands, insert into draft, new draft from dictation | Done | D-081, D-083. Needs Chrome/Edge; tested with a fake engine (no microphone in CI) |
+| P5.2 | Optional phonetic Marathi typing in the editor, with other spellings and remembered choices | Done | D-082 |
+| P5.3 | PDF tools as background jobs with progress: images → PDF, merge, split, extract, reorder, rotate, compress, extract text, PDF → Word, Word → PDF | Done | D-078, D-079, D-080 |
+| P5.4 | Searchable PDF (OCR) with Tesseract eng+hin+mar; low-confidence warnings; original kept; "Make searchable" from case files; saved result is searchable | Done | D-077 |
+| P5.5 | Save results to case files (new document / new version) or My downloads; signed download links | Done | D-078 |
+| P5.6 | Cross-chamber and privacy tests for every Phase 5 endpoint | Done | `test_tools.py` |
+
+**Phase 5 checks (03-12-2026):** backend 273 passed (92% coverage, SQLite settings; OCR tests use the real Tesseract 5.5 with mar+eng), ruff + format clean, no missing migrations, OpenAPI 0 errors; frontend 60 Vitest, typecheck, lint (0 warnings), build clean; Playwright e2e 9/9 passed.
+
+**Machine notes:** Tesseract 5.5 (with `eng`, `hin`, `mar`) is installed here at `C:\Program Files\Tesseract-OCR` and is found automatically. LibreOffice is **not** installed, so Word ↔ PDF uses the built-in converter (D-079). The frontend `node_modules` had unreadable/missing files (disk errors: "File exists" on directories) and was reinstalled with `npm ci`; the damaged copy was moved to `node_modules.broken-frontend` (safe to delete). Two folders inside `backend/.venv` show the same error (moto data, not used at runtime).
+
+## Part B features
+
+### B1 Roles
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B1.1 | Client role | 1 | Account type done (client features: Phase 6) |
+| B1.2 | Advocate (chamber owner) role | 1 | Done (Phase 1 scope) |
+| B1.3 | Junior advocate role (assigned-only, cannot self-approve) | 1, 3 | Role + permissions done; assignment & approvals in Phase 3 |
+| B1.4 | Staff role (explicit permissions) | 1 | Done (flags enforced per module as built) |
+| B1.5 | Platform admin (no default case-file access) | 1, 10 | Account type done; console Phase 10 |
+| B1.6 | Moderator role | 1, 9 | Account type done; tools Phase 9 |
+
+### B2 Client side
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B2.1 | Find an advocate (filters incl. experience from enrolment date, neutral order) | 6 | Not started |
+| B2.2 | Describe your problem (text/speech, follow-ups, suggestions, disclaimer) | 6 | Not started |
+| B2.3 | Request appointment (real slots, hold, accept/decline/propose, fee info only) | 6 | Not started |
+| B2.4 | Chat per appointment/matter (+ Jitsi link) | 6 | Not started |
+| B2.5 | Client dashboard | 6 | Not started |
+
+### B3 Advocate personal assistant
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B3.1 | Dashboard with real computed counts and filters | 2, 3 | Done (appointments widget waits for Phase 6) |
+| B3.2 | Case register (all fields, type tags, source tag) | 2 | Done (documents: Phase 4) |
+| B3.3 | Configurable stages + versioned hearing diary / timeline | 2 | Done |
+| B3.4 | Reminders (in-app, email, click-to-send WhatsApp/SMS, logged) | 2, 3 | Done for hearings and tasks (appointments Phase 6) |
+| B3.5 | Clients + fees ledger + receipt PDF | 2 | Done |
+| B3.6 | Notes & files (folders, versions, preview, OCR search) | 2 (notes), 4, 5 | Done (OCR makes scans searchable, Phase 5) |
+| B3.7 | Search, sort, saved filters | 2 | Done |
+| B3.8 | Calendar + availability settings | 2, 3, 6 | Calendar done (hearings + tasks); appointments and availability in Phase 6 |
+
+### B4 Juniors & team
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B4.1 | Chamber, invite/register juniors, permissions, suspend/remove, reassign | 1, 3 | Done |
+| B4.2 | Assign cases and tasks (deadline, priority) | 3 | Done |
+| B4.3 | Activity board (Kanban) + My tasks | 3 | Done |
+| B4.4 | Commit → submit for review → diff → approve & merge / request changes / reject, conflicts, approval rules | 3 | Done (documents use paragraph editor; TipTap drafts plug in at Phase 4) |
+| B4.5 | Activity tracking & workload view | 3 | Done |
+
+### B5 Drafting & utilities
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B5.1 | Multilingual editor (TipTap), page setup, letterhead, DOCX/PDF export | 4 | Done (comments via review; phonetic typing Phase 5) |
+| B5.2 | Court-format presets ("Unverified" label) | 4 | Done (built-ins await advocate review) |
+| B5.3 | Marathi/Hindi typing + phonetic transliteration | 5 | Done (own rule set + word list; Marathi word list to grow) |
+| B5.4 | Dictation (mr-IN/hi-IN/en-IN) | 5 | Done (browser engine; needs Chrome/Edge) |
+| B5.5 | Templates (incl. Vakalatnama), fill from case, own templates, downloads area | 4 | Done (built-in texts are unverified skeletons) |
+| B5.6 | PDF & document tools, OCR (background jobs) | 5 | Done (Word↔PDF via built-in converter until LibreOffice is installed) |
+
+### B6 AI & research library
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B6.1 | AI chat with sourced answers only | 8 | Not started |
+| B6.2 | Research library (judgments, bare acts, search, bookmarks, notes) | 7 | Not started |
+| B6.3 | Weekly/monthly digests | 7 | Not started |
+| B6.4 | Journals/commentaries slot ("not available yet") | 7 | Not started |
+
+### B7 Forum
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B7.1 | Verified-only posting | 9 | Not started |
+| B7.2 | Headline feed + judgment discussions | 9 | Not started |
+| B7.3 | Discussions, threaded comments, edit history | 9 | Not started |
+| B7.4 | Agree/disagree with reason, polls | 9 | Not started |
+| B7.5 | Own pin (1 active, 48 h) + moderator pins | 9 | Not started |
+| B7.6 | Follows, bookmarks, notifications, search | 9 | Not started |
+| B7.7 | Reporting, moderation queue, appeals | 9 | Not started |
+
+### B8 Subscriptions
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B8.1 | Plans & limits in DB | 10 | Not started |
+| B8.2 | Subscribe/upgrade/downgrade/cancel, GST invoice, history | 10 | Not started |
+| B8.3 | Webhook-verified activation (idempotent) | 10 | Not started |
+| B8.4 | Server-side limit enforcement; no effect on directory | 10 | Not started |
+
+### B9 Admin console
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B9.1 | Advocate verification workflow | 10 | Interim: upload + Django admin decision (Phase 1) |
+| B9.2 | Users, chambers, plans, support tickets | 10 | Not started |
+| B9.3 | Forum moderation, library ingestion, template review, notification templates | 10 | Not started |
+| B9.4 | Job monitor, audit log search | 10 | Not started |
+| B9.5 | Time-limited, logged support access to chambers | 10 | Not started |
+
+### B10 Notifications
+| ID | Feature | Phase | Status |
+|---|---|---|---|
+| B10.1 | In-app + email notifications | 2 | Done (hearing reminders) |
+| B10.2 | WhatsApp/SMS click-to-send links (API later) | 2 | Done |
+| B10.3 | Browser push (PWA) | 2 / 11 | Not started |
+| B10.4 | Preferences, no duplicates on retry, delivery log | 2 | Done |
+
+### Cross-cutting (A-rules)
+| ID | Item | Phase | Status |
+|---|---|---|---|
+| X.1 | Audit log infrastructure | 1 | Done |
+| X.2 | Cross-chamber access tests in every module | 1+ | Done for Phase 1–3 modules |
+| X.3 | PWA (installable) | 11 | Not started |
+| X.4 | Hindi UI | later | Architecture ready (add `hi.json`) |
+| X.5 | Marathi-safe PDF output test (श्री, क्ष, ज्ञ, द्ध) | 2 / 4 | Done for receipts (reused in Phase 4) |
+| X.6 | Public directory feature flag (off) | 0 / 6 | Flag exists, default off |

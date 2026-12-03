@@ -1,0 +1,30 @@
+[project]
+name = "advocate-assistant-backend"
+version = "0.0.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+testpaths = ["tests", "apps"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["migrations", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "DJ"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]
+"config/settings/test.py" = ["S105"]
+# Long message texts, CSS and font ranges read better unbroken.
+"apps/reminders/templates.py" = ["E501"]
+"apps/core/adapters/pdf.py" = ["E501"]
+"apps/clients/views.py" = ["E501"]
+"tests/test_tools.py" = ["S105", "S106", "E501"]
+"apps/drafting/library.py" = ["E501"]
+"apps/drafting/render.py" = ["E501"]

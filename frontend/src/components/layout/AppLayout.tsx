@@ -1,0 +1,113 @@
+import { useTranslation } from "react-i18next";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
+
+import { useUnreadCount } from "../../features/notifications/notifications";
+import { dismissApprovalNotice, usePendingApprovalNotice } from "../../lib/approvals";
+import { hasPermission, isOwner, useLogout, useMe } from "../../lib/auth";
+import { cn } from "../../lib/cn";
+import { Button } from "../ui/Button";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  cn("text-sm whitespace-nowrap", isActive ? "font-semibold text-primary" : "text-fg-muted hover:text-fg");
+
+export function AppLayout() {
+  const { t } = useTranslation();
+  const me = useMe().data;
+  const logout = useLogout();
+  const navigate = useNavigate();
+
+  const active = me?.membership?.status === "active";
+  const unread = useUnreadCount(Boolean(me)).data?.unread ?? 0;
+  const links: { to: string; label: string; end?: boolean }[] = me
+    ? [
+        { to: "/app", label: t("nav.dashboard"), end: true },
+        ...(active ? [
+          { to: "/app/cases", label: t("nav.cases") },
+          { to: "/app/tasks", label: t("nav.tasks") },
+          { to: "/app/reviews", label: t("nav.reviews") },
+          { to: "/app/calendar", label: t("nav.calendar") },
+          { to: "/app/templates", label: t("nav.templates") },
+          { to: "/app/downloads", label: t("nav.downloads") },
+          { to: "/app/tools", label: t("nav.tools") },
+          { to: "/app/dictation", label: t("nav.dictation") },
+        ] : []),
+        ...(active && hasPermission(me, "clients.view") ? [{ to: "/app/clients", label: t("nav.clients") }] : []),
+        ...(me.membership ? [{ to: "/app/team", label: t("nav.team") }] : []),
+        ...(me.account_type !== "client" ? [{ to: "/app/chamber", label: t("nav.chamber") }] : []),
+        ...(me.can_have_advocate_profile ? [{ to: "/app/advocate-profile", label: t("nav.advocateProfile") }] : []),
+        ...(isOwner(me) ? [{ to: "/app/settings", label: t("nav.settings") }, { to: "/app/audit", label: t("nav.audit") }] : []),
+        { to: "/app/account", label: t("nav.account") },
+      ]
+    : [
+        { to: "/", label: t("nav.home"), end: true },
+        { to: "/login", label: t("nav.login") },
+        { to: "/signup", label: t("nav.signup") },
+      ];
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
+        {t("app.skipToContent")}
+      </a>
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <NavLink to={me ? "/app" : "/"} className="min-w-0">
+            <p className="text-lg font-semibold leading-tight">{t("app.name")}</p>
+            <p className="text-xs text-fg-muted">{t("app.tagline")}</p>
+          </NavLink>
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            {me ? (
+              <NavLink to="/app/notifications" className="relative rounded-md border border-border px-3 py-1 text-sm"
+                aria-label={t("notifications.bell", { count: unread })}>
+                <span aria-hidden="true">🔔</span>
+                {unread > 0 ? (
+                  <span className="absolute -right-2 -top-2 min-w-5 rounded-full bg-danger px-1 text-center text-xs font-semibold text-primary-fg">{unread}</span>
+                ) : null}
+              </NavLink>
+            ) : null}
+            {me ? (
+              <Button variant="secondary" size="sm" disabled={logout.isPending}
+                onClick={() => logout.mutate(undefined, { onSettled: () => void navigate("/login") })}>
+                {t("nav.logout")}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        <nav aria-label={t("nav.mainNavigation")} className="mx-auto max-w-6xl overflow-x-auto px-4 pb-3">
+          <ul className="flex gap-5">
+            {links.map((l) => (
+              <li key={l.to}><NavLink to={l.to} end={l.end ?? false} className={linkClass}>{l.label}</NavLink></li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <ApprovalNotice />
+        <Outlet />
+      </main>
+      <footer className="border-t border-border bg-surface">
+        <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-fg-muted">{t("footer.disclaimer")}</p>
+      </footer>
+    </div>
+  );
+}
+
+function ApprovalNotice() {
+  const { t } = useTranslation();
+  const reviewId = usePendingApprovalNotice();
+  if (!reviewId) return null;
+  return (
+    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+      <p>{t("approvals.sentNotice")}</p>
+      <div className="flex items-center gap-3">
+        <Link className="font-semibold text-primary underline" to={`/app/reviews/${reviewId}`} onClick={dismissApprovalNotice}>
+          {t("approvals.viewRequest")}
+        </Link>
+        <Button size="sm" variant="ghost" onClick={dismissApprovalNotice}>{t("common.close")}</Button>
+      </div>
+    </div>
+  );
+}

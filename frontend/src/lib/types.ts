@@ -1,0 +1,619 @@
+export type AccountType = "client" | "advocate" | "junior" | "staff" | "admin" | "moderator";
+export type Language = "en" | "mr" | "hi";
+export type Role = "owner" | "junior" | "staff";
+export type MemberStatus = "active" | "suspended" | "removed";
+export type Permissions = Record<string, boolean>;
+
+export interface MembershipSummary {
+  public_id: string;
+  role: Role;
+  status: MemberStatus;
+  permissions: Permissions;
+  chamber: { public_id: string; name: string };
+}
+
+export interface Me {
+  public_id: string;
+  email: string;
+  full_name: string;
+  account_type: AccountType;
+  preferred_language: Language;
+  email_verified: boolean;
+  totp_enabled: boolean;
+  membership: MembershipSummary | null;
+  has_advocate_profile: boolean;
+  can_have_advocate_profile: boolean;
+}
+
+export interface Chamber {
+  public_id: string;
+  name: string;
+  owner_name: string;
+  address: string;
+  city: string;
+  phone: string;
+  email: string;
+  created_at: string;
+}
+
+export interface Member {
+  public_id: string;
+  full_name: string;
+  email: string;
+  role: Role;
+  status: MemberStatus;
+  permissions: Permissions;
+  created_at: string;
+}
+
+export interface Invite {
+  public_id: string;
+  email: string;
+  full_name: string;
+  role: Exclude<Role, "owner">;
+  permissions: Permissions;
+  status: string;
+  expires_at: string;
+  is_expired: boolean;
+  invited_by_name: string;
+  created_at: string;
+}
+
+export interface PermissionInfo {
+  code: string;
+  description: string;
+  junior_default: boolean;
+  staff_default: boolean;
+}
+
+export interface AuditEvent {
+  id: number;
+  created_at: string;
+  action: string;
+  actor_name: string | null;
+  object_type: string;
+  object_id: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface Paginated<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export type VerificationStatus = "unverified" | "pending" | "verified" | "rejected";
+
+export interface AdvocateProfile {
+  full_name: string;
+  enrolment_number: string;
+  enrolment_date: string | null;
+  years_of_experience: number | null;
+  state_bar_council: string;
+  bar_association: string;
+  qualifications: string;
+  practice_areas: string[];
+  courts: string[];
+  other_courts: string;
+  languages: string[];
+  office_address: string;
+  city: string;
+  district: string;
+  state: string;
+  pincode: string;
+  contact_phone: string;
+  contact_email: string;
+  consultation_modes: string[];
+  consultation_fee: string | null;
+  verification_status: VerificationStatus;
+  verified_at: string | null;
+  updated_at: string;
+}
+
+export interface VerificationRequest {
+  public_id: string;
+  status: "pending" | "verified" | "rejected" | "withdrawn";
+  enrolment_number: string;
+  enrolment_date: string;
+  certificate_mime: string;
+  certificate_size: number;
+  reason: string;
+  created_at: string;
+  reviewed_at: string | null;
+}
+
+export interface PracticeArea {
+  code: string;
+  name_en: string;
+  name_mr: string;
+}
+
+export interface Court {
+  code: string;
+  name_en: string;
+  name_mr: string;
+  level: "supreme" | "high" | "district" | "other";
+  state: string;
+  district: string;
+}
+
+// --- Phase 2 ------------------------------------------------------------------------
+export type CaseStatus = "active" | "pending" | "disposed";
+export type CaseOutcome = "allowed" | "dismissed" | "settled" | "withdrawn" | "other";
+export type Priority = "low" | "normal" | "high" | "urgent";
+export type CaseSource = "platform" | "own_client";
+
+export interface Stage { id: number; order: number; name_en: string; name_mr: string }
+
+export interface CaseType {
+  id: number;
+  code: string;
+  name_en: string;
+  name_mr: string;
+  category: string;
+  is_active: boolean;
+  is_system: boolean;
+  stages: Stage[];
+}
+
+export interface CaseListItem {
+  public_id: string;
+  internal_ref: string;
+  title: string;
+  court_case_number: string;
+  court_other: string;
+  court_name_en: string;
+  court_name_mr: string;
+  case_type_name_en: string;
+  case_type_name_mr: string;
+  stage_name_en: string;
+  stage_name_mr: string;
+  status: CaseStatus;
+  outcome: CaseOutcome | "";
+  priority: Priority;
+  source: CaseSource;
+  next_hearing_date: string | null;
+  tags: string[];
+  client_names: string[];
+  assigned_names: string[];
+  created_at: string;
+}
+
+export interface Balance { fee_agreed: string; expenses: string; received: string; outstanding: string }
+
+export interface CaseDetail {
+  public_id: string;
+  internal_ref: string;
+  title: string;
+  court_case_number: string;
+  cnr: string;
+  court: string | null;
+  court_other: string;
+  case_type: number;
+  stage: number | null;
+  tags: string[];
+  source: CaseSource;
+  clients: { client: string; name: string; role: string }[];
+  billing_client: string | null;
+  opposite_party: string;
+  opposite_advocate: string;
+  filing_date: string | null;
+  date_of_offence: string | null;
+  status: CaseStatus;
+  outcome: CaseOutcome | "";
+  disposal_date: string | null;
+  priority: Priority;
+  next_hearing_date: string | null;
+  fee_agreed?: string | null;
+  remarks: string;
+  assigned_members: { public_id: string; full_name: string }[];
+  balance?: Balance;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Hearing {
+  public_id: string;
+  case: { public_id: string; title: string; internal_ref: string };
+  hearing_date: string;
+  purpose: string;
+  stage: number | null;
+  stage_name_en: string;
+  stage_name_mr: string;
+  what_happened: string;
+  order_outcome: string;
+  next_date: string | null;
+  next_purpose: string;
+  is_recorded: boolean;
+  has_order_copy: boolean;
+  version: number;
+  updated_by_name: string;
+  updated_at: string;
+}
+
+export interface HearingVersion {
+  version: number;
+  snapshot: Record<string, string | number | null>;
+  changed_by_name: string;
+  change_reason: string;
+  created_at: string;
+}
+
+export interface CaseNote { public_id: string; body: string; author_name: string; hearing: string | null; created_at: string; updated_at: string }
+
+export interface TimelineEvent { id: number; kind: string; occurred_on: string; created_at: string; actor_name: string; data: Record<string, unknown> }
+
+export interface ClientRecord {
+  public_id: string;
+  name: string;
+  phone: string;
+  whatsapp_phone: string;
+  email: string;
+  address: string;
+  city: string;
+  preferred_language: "en" | "mr";
+  notes: string;
+  is_archived: boolean;
+  case_count: number;
+  created_at: string;
+  cases?: { public_id: string; title: string; internal_ref: string; status: CaseStatus; next_hearing_date: string | null }[];
+}
+
+export type PaymentMode = "cash" | "upi" | "bank" | "cheque";
+
+interface LedgerBase {
+  public_id: string;
+  date: string;
+  amount: string;
+  note: string;
+  case_info: { public_id: string; title: string } | null;
+  recorded_by_name: string;
+  is_void: boolean;
+  void_reason: string;
+  created_at: string;
+}
+export interface Payment extends LedgerBase { receipt_number: number; mode: PaymentMode; reference: string }
+export type Expense = LedgerBase;
+
+export interface Ledger {
+  balance: Balance;
+  cases: ({ public_id: string; title: string } & Balance)[];
+  payments: Payment[];
+  expenses: Expense[];
+}
+
+export interface SavedFilter { public_id: string; name: string; params: Record<string, string>; created_at: string }
+
+export interface HearingRow {
+  hearing: string;
+  hearing_date: string;
+  purpose: string;
+  is_recorded: boolean;
+  case: { public_id: string; title: string; internal_ref: string; court_case_number: string; court_name_en: string; court_name_mr: string };
+}
+
+export interface Dashboard {
+  period: { from: string; to: string };
+  counts: { total: number; active: number; pending: number; disposed: number; disposed_in_period: number };
+  outcomes: Record<CaseOutcome, number>;
+  hearings_today: HearingRow[];
+  hearings_next_7_days: HearingRow[];
+  overdue_diary: { count: number; items: HearingRow[] };
+  recent_activity: { kind: string; created_at: string; occurred_on: string; actor_name: string; data: Record<string, unknown>; case: { public_id: string; title: string } }[];
+  appointments_today: null;
+  tasks_today: { due_today: number; overdue: number; items: TaskBrief[] };
+  pending_reviews: { count: number; items: PendingReviewItem[] };
+  finance: { received_in_period: string; outstanding: string; agreed_total: string } | null;
+}
+
+export interface HearingEvent {
+  id: string;
+  type: "hearing";
+  date: string;
+  title: string;
+  purpose: string;
+  is_recorded: boolean;
+  case: string;
+  court_name_en: string;
+  court_name_mr: string;
+}
+
+export interface TaskEvent {
+  id: string;
+  type: "task";
+  date: string;
+  title: string;
+  task: string;
+  status: TaskStatus;
+  priority: Priority;
+  is_done: boolean;
+  assignee_name: string;
+  case: string | null;
+}
+
+export type CalendarEvent = HearingEvent | TaskEvent;
+
+export interface AppNotification { id: number; kind: string; title: string; body: string; link: string; is_read: boolean; created_at: string }
+
+export interface ClientMessage { text: string; link: string | null; log_id: string }
+
+// --- Phase 3: tasks, documents, reviews ---------------------------------------------------
+export type TaskStatus = "todo" | "in_progress" | "submitted" | "changes_requested" | "approved" | "done";
+export const TASK_COLUMNS: TaskStatus[] = ["todo", "in_progress", "submitted", "changes_requested", "approved", "done"];
+
+export interface MemberBrief { public_id: string; full_name: string; role: Role }
+export interface CaseBrief { public_id: string; title: string; internal_ref?: string }
+
+export interface Task {
+  public_id: string;
+  title: string;
+  description: string;
+  case: CaseBrief | null;
+  assignee: MemberBrief | null;
+  deadline: string | null;
+  priority: Priority;
+  status: TaskStatus;
+  requires_review: boolean;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+  created_by_name: string;
+  is_overdue: boolean;
+}
+
+export interface TaskDetail extends Task {
+  history: { from_status: string; to_status: TaskStatus; changed_by_name: string; note: string; created_at: string }[];
+  comments: { public_id: string; body: string; author_name: string; created_at: string }[];
+  can_edit: boolean;
+  is_assignee: boolean;
+  open_review: string | null;
+  documents: { copy: string; record: string; title: string; status: CopyStatus; owner_name: string }[];
+}
+
+export interface TaskBrief {
+  public_id: string;
+  title: string;
+  deadline: string;
+  priority: Priority;
+  status: TaskStatus;
+  assignee_name: string;
+  case: CaseBrief | null;
+}
+
+export interface WorkloadRow { member: MemberBrief; open: number; overdue: number; in_review: number; completed_this_month: number }
+
+export interface Block { id: string; text: string }
+export interface DocContent { blocks: Block[] }
+
+export interface CommitBrief {
+  public_id: string;
+  message: string;
+  author_name: string;
+  approved_by_name: string;
+  is_locked: boolean;
+  on_main: boolean;
+  created_at: string;
+}
+export interface Commit extends CommitBrief { content: DocContent }
+
+export interface Segment { op: "equal" | "insert" | "delete"; text: string }
+export interface DiffRow { block_id: string; status: "same" | "changed" | "added" | "removed"; left: Segment[]; right: Segment[] }
+
+export interface RecordDetail {
+  public_id: string;
+  title: string;
+  kind: string;
+  case: CaseBrief;
+  main: Commit;
+  created_by_name: string;
+  created_at: string;
+  updated_at: string;
+  history?: CommitBrief[];
+  my_copy?: string | null;
+  can_change_main?: boolean;
+  copies?: { public_id: string; owner_name: string; status: CopyStatus }[];
+}
+
+export type CopyStatus = "open" | "submitted" | "merged" | "closed";
+export interface WorkingCopy {
+  public_id: string;
+  record: string;
+  record_title: string;
+  owner_name: string;
+  task: string | null;
+  status: CopyStatus;
+  base_commit: string;
+  head: Commit;
+  is_behind: boolean;
+  open_review: string | null;
+  commits?: CommitBrief[];
+  is_mine?: boolean;
+}
+
+export interface Conflict { block_id: string; base: string | null; mine: string | null; theirs: string | null }
+
+export type ReviewKind = "merge" | "action" | "task";
+export type ReviewStatus = "open" | "changes_requested" | "approved" | "rejected" | "withdrawn";
+export interface ReviewSummary {
+  public_id: string;
+  kind: ReviewKind;
+  status: ReviewStatus;
+  action: string;
+  title: string;
+  note: string;
+  author_name: string;
+  decided_by_name: string;
+  case: CaseBrief | null;
+  task: CaseBrief | null;
+  summary: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+  decided_at: string | null;
+}
+export interface ReviewDetail extends ReviewSummary {
+  decisions: { decision: "approve" | "request_changes" | "reject"; reason: string; decided_by_name: string; created_at: string }[];
+  comments: { public_id: string; block_id: string; body: string; author_name: string; resolved: boolean; created_at: string }[];
+  can_decide: boolean;
+  is_author: boolean;
+  result: Record<string, unknown>;
+  record?: { public_id: string; title: string };
+  copy?: string;
+  is_behind?: boolean;
+  head?: Commit;
+  commits?: CommitBrief[];
+  rows?: DiffRow[];
+}
+
+export interface PendingReviewItem { public_id: string; kind: ReviewKind; action: string; title: string; author_name: string; created_at: string }
+
+export interface ApprovalRule { action: string; requires_approval: boolean; default: boolean; exempt: string[] }
+
+export interface PendingApproval { approval_required: true; review: ReviewSummary }
+
+// --- Phase 4: documents, drafts, templates, presets, downloads --------------------------------
+export interface FolderInfo { public_id: string; name: string; document_count: number; created_at: string }
+export interface DocVersion {
+  public_id: string;
+  number: number;
+  mime: string;
+  size: number;
+  original_name: string;
+  note: string;
+  uploaded_by_name: string;
+  created_at: string;
+  previewable: boolean;
+  has_text: boolean;
+}
+export interface CaseDocumentInfo {
+  public_id: string;
+  title: string;
+  tags: string[];
+  folder: { public_id: string; name: string } | null;
+  current_version: DocVersion | null;
+  created_by_name: string;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+  versions?: DocVersion[];
+  can_archive?: boolean;
+}
+export interface SignedLink { url: string; expires_in: number }
+
+export type ApprovalStatusValue = "unverified" | "approved_by_advocate";
+export interface PageSetup {
+  paper: "A4" | "Legal";
+  margins: { top: number; right: number; bottom: number; left: number };
+  font_family: string;
+  font_size: number;
+  line_spacing: number;
+  header: string;
+  footer: string;
+  page_numbers: boolean;
+  letterhead: boolean;
+}
+export interface RichDoc { type: "doc"; content?: Record<string, unknown>[] }
+export interface DraftInfo {
+  public_id: string;
+  title: string;
+  language: "en" | "mr" | "hi";
+  case: CaseBrief;
+  record: string;
+  preset: { public_id: string; name_en: string; name_mr: string; approval_status: ApprovalStatusValue } | null;
+  template: { public_id: string; title: string; approval_status: ApprovalStatusValue } | null;
+  page_setup: PageSetup;
+  created_by_name: string;
+  main_message: string;
+  created_at: string;
+  updated_at: string;
+  missing_placeholders?: string[];
+  my_copy?: string | null;
+}
+export interface DraftDetail extends DraftInfo {
+  official: Commit;
+  official_doc: RichDoc;
+  can_change_main: boolean;
+  can_review: boolean;
+  history: CommitBrief[];
+}
+export interface MyCopyDoc {
+  copy: string;
+  status: CopyStatus;
+  head: string;
+  head_message: string;
+  doc: RichDoc;
+  autosave_doc: RichDoc | null;
+  autosaved_at: string | null;
+  is_behind: boolean;
+  open_review: string | null;
+}
+export interface TemplateInfo {
+  public_id: string;
+  category: string;
+  language: "en" | "mr" | "hi";
+  title: string;
+  description: string;
+  approval_status: ApprovalStatusValue;
+  approved_by_name: string;
+  approved_at: string | null;
+  is_builtin: boolean;
+  placeholders: string[];
+  created_at: string;
+  updated_at: string;
+  body?: RichDoc;
+}
+export interface PresetInfo {
+  public_id: string;
+  code: string;
+  name_en: string;
+  name_mr: string;
+  paper: "A4" | "Legal";
+  margin_top_mm: number;
+  margin_right_mm: number;
+  margin_bottom_mm: number;
+  margin_left_mm: number;
+  font_family: string;
+  font_size_pt: string;
+  line_spacing: string;
+  blocks: Record<string, Record<string, string>>;
+  approval_status: ApprovalStatusValue;
+  approved_by_name: string;
+  approved_at: string | null;
+  is_builtin: boolean;
+}
+export interface DownloadInfo { public_id: string; title: string; kind: string; mime: string; size: number; original_name: string; created_at: string }
+export interface LetterheadInfo { heading: string; subheading: string; address: string; contact: string; saved: boolean }
+export const TEMPLATE_CATEGORIES = ["vakalatnama", "application", "affidavit", "notice", "written_statement", "reply", "petition", "agreement", "letter", "other"] as const;
+
+// --- Phase 5: PDF & document tools ---
+export const TOOLS = ["images_to_pdf", "merge", "split", "extract", "reorder", "rotate", "compress", "ocr", "extract_text", "pdf_to_word", "word_to_pdf"] as const;
+export type ToolName = (typeof TOOLS)[number];
+export interface ToolWarning { code: string; params: Record<string, string | number> }
+export interface ToolJob {
+  public_id: string;
+  tool: ToolName;
+  status: "queued" | "running" | "done" | "failed";
+  progress: number;
+  params: Record<string, unknown>;
+  warnings: ToolWarning[];
+  error_code: string;
+  error_message: string;
+  result_name: string;
+  result_mime: string;
+  result_size: number;
+  result_pages: number;
+  ocr_pages: number;
+  engine: string;
+  inputs: { name: string; mime: string; size: number; document: { public_id: string; title: string } | null; version: number | null }[];
+  case: { public_id: string; title: string } | null;
+  can_save_version: boolean;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+export interface ToolCapabilities {
+  tools: ToolName[];
+  ocr: { available: boolean; languages: string[]; engine: string };
+  word_conversion: "libreoffice" | "builtin";
+  limits: { max_file_mb: number; max_files: number; max_pages: number; ocr_max_pages: number };
+}
