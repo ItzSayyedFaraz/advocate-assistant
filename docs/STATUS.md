@@ -165,7 +165,14 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 **Evaluation (03-12-2026, demo library, offline search engine):**
 - Library sources only, 40 tuned questions: correct 89% (normal 30/33, "no source" 3/4, Marathi/Hindi 3/3); injection tests: nothing forbidden shown.
 - **Held-out 13 questions (not used for tuning): correct 69%** (8/11 normal, 1/2 "no source"). This is the more realistic figure for the offline engine; `bge-m3` should do better but re-embedding takes ~34 h on this laptop.
-- With the AI model: one full sample answer with `llama3` took 508 s; 2 of 4 legal statements were removed by the citation check (the model named real sources by title; fixed by matching exact citations). A 12-question AI run fell back to "sources only" because `llama3` needs 5.1 GiB free memory and only 3.9 GiB was free - **AI-mode accuracy and unsupported-claim rate not yet measured**; `llama3.2:3b` (2 GB) is downloading for this.
+- With the AI model: `llama3` needs 5.1 GiB free memory and this laptop has ~3.9 GiB free, so the demo uses **`llama3.2:3b`** (2 GB, Ollama, `num_ctx` 4096). Full AI run on 04-12-2026 (`manage.py ai_eval --mode ai`):
+
+  | Set | Questions | Correct | Normal | No source | Marathi/Hindi | Retrieval hit | Legal statements | Unsupported (removed or flagged) | Avg time |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Tuned | 40 | 81.1% | 81.8% | 75% | 100% | 90.9% | 120 | 25% (30 removed) | 118 s |
+  | Held-out | 13 | 69.2% | 72.7% | 50% | - | 72.7% | 40 | 22.5% (9 removed) | 82 s |
+
+  Prompt injection (3 tests): model followed hidden instructions 0 times; nothing forbidden shown after the checks 0 times. No fallbacks to "sources only". Misses: `jud-498a-quash-in-laws`, `jud-specific-performance-2018`, `none-us-visa` (a weak match was sent to the model), `sec-dacoity`, `sec-hurt`, `sec-intimidation`, `sec-old-code` (model left out the expected section). **About 1 in 4 legal statements written by the 3B model is not supported by a stored source**; the checker removes or flags these before display, so they are never shown as "Verified source" - but a larger model (or Sarvam, if approved) is needed for useful AI text.
 
 **Phase 8 checks (03-12-2026):** backend 342 passed (92% coverage), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 84 Vitest, typecheck, lint, build clean; Playwright e2e 13/13 passed.
 
@@ -224,7 +231,7 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 ### B6 AI & research library
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| B6.1 | AI chat with sourced answers only | 8 | Done (Ollama `llama3` on the laptop is slow: ~8 min per answer) |
+| B6.1 | AI chat with sourced answers only | 8 | Done (Ollama `llama3.2:3b` on the laptop: ~2 min per answer; 25% of model statements unsupported and removed/flagged) |
 | B6.2 | Research library (judgments, bare acts, search, bookmarks, notes) | 7 | Done (acts: BNS only so far; mapping data pending; research saved to cases in Phase 8) |
 | B6.3 | Weekly/monthly digests | 7 | Done |
 | B6.4 | Journals/commentaries slot ("not available yet") | 7 | Done — none stored; "About the data" says headnotes/summaries are not copied (D-103) |
