@@ -87,6 +87,8 @@ export const routes: RouteObject[] = [
           { path: "research/acts/:code", lazy: async () => ({ Component: (await import("./features/research/ActsPages")).ActPage }) },
           { path: "research/acts/:code/sections/:number", lazy: async () => ({ Component: (await import("./features/research/ActsPages")).SectionPage }) },
           { path: "research/saved", lazy: async () => ({ Component: (await import("./features/research/SavedPage")).SavedPage }) },
+          { path: "research/documents/:documentId", lazy: async () => ({ Component: (await import("./features/research/DocumentPage")).DocumentPage }) },
+          { path: "research/admin", lazy: async () => ({ Component: (await import("./features/research/LibraryAdminPage")).LibraryAdminPage }) },
           { path: "research/about", lazy: async () => ({ Component: (await import("./features/research/SavedPage")).AboutDataPage }) },
           { path: "calendar", lazy: async () => ({ Component: (await import("./features/calendar/CalendarPage")).CalendarPage }) },
           { path: "notifications", element: <NotificationsPage /> },

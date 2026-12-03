@@ -14,11 +14,13 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.accounts.models import AccountType
+from apps.core import signed_links
 
 from . import search
 from .models import (
     Act,
     Bookmark,
+    Document,
     Folder,
     IngestRun,
     Judgment,
@@ -67,6 +69,9 @@ def judgment_summary(j: Judgment) -> dict:
         "added_at": j.added_at.isoformat(),
         "disposal": j.disposal,
         "text_status": j.text_status,
+        "country": j.country,
+        "state": j.state,
+        "language": j.language,
     }
 
 
@@ -99,7 +104,7 @@ def _page(request) -> int:
 
 SEARCH_PARAMS = [
     OpenApiParameter("q", str),
-    OpenApiParameter("type", str, enum=["judgments", "acts"]),
+    OpenApiParameter("type", str, enum=["judgments", "acts", "documents"]),
     OpenApiParameter("mode", str, enum=["keyword", "phrase", "semantic"]),
     *(
         OpenApiParameter(n, str)
@@ -114,6 +119,12 @@ SEARCH_PARAMS = [
             "added_after",
             "act",
             "section",
+            "country",
+            "state",
+            "language",
+            "level",
+            "doc_type",
+            "authority",
         )
     ),
     OpenApiParameter("page", int),
@@ -141,6 +152,19 @@ class SearchView(APIView):
         if params.get("type") == "acts":
             hits, total = search.search_sections(params, page)
             results = [{**section_summary(h.obj), "snippet": h.snippet, "score": h.score} for h in hits]
+        elif params.get("type") == "documents":
+            hits, total = search.search_documents(params, page)
+            results = [
+                {
+                    **document_summary(h.obj),
+                    "paragraph": {"number": h.paragraph.number, "label": h.paragraph.label}
+                    if h.paragraph
+                    else None,
+                    "snippet": h.snippet,
+                    "score": h.score,
+                }
+                for h in hits
+            ]
         else:
             hits, total = search.search_judgments(params, page)
             results = [
@@ -155,6 +179,56 @@ class SearchView(APIView):
                 for h in hits
             ]
         return Response({"count": total, "page": page, "page_size": search.PAGE_SIZE, "results": results})
+
+
+def document_summary(d: Document) -> dict:
+    return {
+        "public_id": str(d.public_id),
+        "title": d.title,
+        "doc_type": d.doc_type,
+        "authority": d.authority,
+        "reference": d.reference,
+        "issued_date": d.issued_date.isoformat() if d.issued_date else None,
+        "language": d.language,
+        "country": d.country,
+        "state": d.state,
+        "added_at": d.added_at.isoformat(),
+        "text_status": d.text_status,
+    }
+
+
+class DocumentDetailView(APIView):
+    permission_classes = [IsResearcher]
+
+    @extend_schema(responses={200: None})
+    def get(self, request, public_id):
+        d = get_object_or_404(Document.objects.select_related("source"), public_id=public_id)
+        return Response(
+            {
+                **document_summary(d),
+                **provenance(d),
+                "origin_note": d.origin_note,
+                "page_count": d.page_count,
+                "has_file": bool(d.file_key),
+                "paragraphs": list(d.paragraphs.values("number", "label", "page", "text")),
+                "bookmarks": my_bookmarks(request.user, document=d),
+            }
+        )
+
+
+class DocumentFileView(APIView):
+    """A short-lived signed link to the original uploaded PDF."""
+
+    permission_classes = [IsResearcher]
+
+    @extend_schema(request=None, responses={200: None})
+    def post(self, request, public_id):
+        d = get_object_or_404(Document, public_id=public_id)
+        if not d.file_key:
+            raise ValidationError({"detail": "No original file is stored for this document."})
+        return Response(
+            {"url": signed_links.make("library", d.public_id, request.user, disposition="inline")}
+        )
 
 
 def my_bookmarks(user, **target) -> list[dict]:
@@ -194,6 +268,9 @@ class ActListView(APIView):
                     "year": a.year,
                     "status": a.status,
                     "status_note": a.status_note,
+                    "level": a.level,
+                    "state": a.state,
+                    "country": a.country,
                     "text_as_on": a.text_as_on,
                     "sections": a.n,
                     **provenance(a),
@@ -217,6 +294,9 @@ class ActDetailView(APIView):
                 "year": a.year,
                 "status": a.status,
                 "status_note": a.status_note,
+                "level": a.level,
+                "state": a.state,
+                "country": a.country,
                 "text_as_on": a.text_as_on,
                 **provenance(a),
                 "sections": list(a.sections.values("number", "heading", "chapter")),
@@ -282,6 +362,8 @@ def bookmark_json(b: Bookmark) -> dict:
         if b.paragraph_id:
             target["paragraph"] = {"number": b.paragraph.number, "label": b.paragraph.label,
                                    "text": b.paragraph.text[:400]}  # fmt: skip
+    elif b.document_id:
+        target = {"type": "document", "document": document_summary(b.document)}
     else:
         target = {"type": "section", "section": section_summary(b.section)}
     return {
@@ -349,6 +431,7 @@ class ResearchBookmarkSerializer(serializers.Serializer):
     judgment = serializers.UUIDField(required=False)
     paragraph = serializers.IntegerField(required=False, min_value=1)
     act = serializers.SlugField(required=False)
+    document = serializers.UUIDField(required=False)
     section = serializers.CharField(required=False, max_length=20)
     folder = serializers.UUIDField(required=False, allow_null=True)
     note = serializers.CharField(required=False, allow_blank=True, max_length=5000)
@@ -360,7 +443,7 @@ class BookmarkListView(APIView):
     @extend_schema(parameters=[OpenApiParameter("folder", str)], responses={200: None})
     def get(self, request):
         qs = Bookmark.objects.filter(owner=request.user).select_related(
-            "folder", "judgment", "paragraph", "section__act"
+            "folder", "judgment", "paragraph", "section__act", "document"
         )
         folder = request.query_params.get("folder")
         if folder == "none":
@@ -382,12 +465,16 @@ class BookmarkListView(APIView):
                 target["paragraph"] = get_object_or_404(JudgmentParagraph, judgment=j, number=d["paragraph"])
         elif d.get("act") and d.get("section"):
             target["section"] = get_object_or_404(Section, act__code=d["act"], number__iexact=d["section"])
+        elif d.get("document"):
+            target["document"] = get_object_or_404(Document, public_id=d["document"])
         else:
-            raise ValidationError({"detail": "Choose a judgment (and paragraph) or an act section."})
+            raise ValidationError(
+                {"detail": "Choose a judgment (and paragraph), an act section or a document."}
+            )
         folder = _folder(request.user, d["folder"]) if d.get("folder") else None
-        existing = Bookmark.objects.filter(owner=request.user, **target, **(
-            {} if "paragraph" in target or "section" in target else {"paragraph__isnull": True}
-        )).first()  # fmt: skip
+        whole_judgment = "judgment" in target and "paragraph" not in target
+        extra = {"paragraph__isnull": True} if whole_judgment else {}
+        existing = Bookmark.objects.filter(owner=request.user, **target, **extra).first()
         if existing:
             existing.note = d.get("note", existing.note)
             existing.folder = folder or existing.folder
@@ -499,9 +586,10 @@ class AboutDataView(APIView):
         for s in Source.objects.all():
             judgments = Judgment.objects.filter(source=s).aggregate(n=Count("pk"), last=Max("added_at"))
             acts = Act.objects.filter(source=s).count()
-            if judgments["n"] or acts:
+            documents = Document.objects.filter(source=s).count()
+            if judgments["n"] or acts or documents:
                 rows.append({
-                    **source_json(s), "judgments": judgments["n"], "acts": acts,
+                    **source_json(s), "judgments": judgments["n"], "acts": acts, "documents": documents,
                     "last_added": judgments["last"].isoformat() if judgments["last"] else None,
                 })  # fmt: skip
         return Response({"sources": rows, "mappings": Section.objects.filter(maps_to__isnull=False).count()})

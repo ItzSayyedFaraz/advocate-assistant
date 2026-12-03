@@ -9,7 +9,8 @@ import { SelectField, TextAreaField } from "../../components/ui/Field";
 import { api } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
 import { formatDate } from "../../lib/format";
-import type { JudgmentSummary, Provenance, ResearchBookmark, SectionSummary } from "../../lib/types";
+import { useMe } from "../../lib/auth";
+import type { DocumentSummary, JudgmentSummary, Provenance, ResearchBookmark, SectionSummary } from "../../lib/types";
 import { useFolders } from "./useFolders";
 
 /** Where an item came from: source, licence, retrieved date, version (required on every item). */
@@ -65,7 +66,7 @@ export function SectionTitle({ s }: { s: SectionSummary }) {
 
 /** Save (or update) a bookmark with folder + private note. */
 export function BookmarkEditor({ target, existing, onDone }: {
-  target: { judgment: string; paragraph?: number } | { act: string; section: string };
+  target: { judgment: string; paragraph?: number } | { act: string; section: string } | { document: string };
   existing?: ResearchBookmark | undefined;
   onDone?: () => void;
 }) {
@@ -99,14 +100,24 @@ export function BookmarkEditor({ target, existing, onDone }: {
   );
 }
 
+export function DocumentTitle({ d, paragraph }: { d: DocumentSummary; paragraph?: number | null | undefined }) {
+  return (
+    <Link className="font-semibold text-primary underline" to={`/app/research/documents/${d.public_id}${paragraph ? `#p-${paragraph}` : ""}`}>
+      {d.title}
+    </Link>
+  );
+}
+
 export function ResearchNav() {
   const { t } = useTranslation();
+  const me = useMe().data;
   return (
     <nav aria-label={t("research.sectionsNav")} className="flex flex-wrap gap-3 text-sm">
       <Link className="text-primary underline" to="/app/research">{t("research.search")}</Link>
       <Link className="text-primary underline" to="/app/research/acts">{t("research.bareActs")}</Link>
       <Link className="text-primary underline" to="/app/research/saved">{t("research.saved")}</Link>
       <Link className="text-primary underline" to="/app/research/about">{t("research.aboutData")}</Link>
+      {me?.account_type === "admin" ? <Link className="text-primary underline" to="/app/research/admin">{t("research.admin.title")}</Link> : null}
     </nav>
   );
 }

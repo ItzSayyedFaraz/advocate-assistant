@@ -41,6 +41,13 @@ SOURCES = {
         "attribution": "Bare act text from India Code (indiacode.nic.in). "
         "Check the official text before filing.",
     },
+    "admin-upload": {
+        "name": "Added by an administrator",
+        "url": "https://example.invalid/admin-upload",
+        "licence": "as stated on each item",
+        "attribution": "Added by a platform administrator; "
+        "the original source and licence are shown on the item.",
+    },
     "manual": {
         "name": "Entered by an administrator",
         "url": "https://example.invalid/manual",
@@ -82,6 +89,7 @@ class JudgmentRecord:
     decision_date: date | None = None
     disposal: str = ""
     language: str = "en"
+    court_code: str = ""
     pdf: bytes = b""
 
 
@@ -174,16 +182,30 @@ def _parts(index_url: str, default: str) -> list[str]:
         return [default]
 
 
-def supreme_court(year: int, limit: int) -> Iterator[JudgmentRecord]:
-    base = f"{SC_BUCKET}/metadata/tar/year={year}"
+@dataclass
+class PartDone:
+    """Yielded after a whole archive part was read, so a sync can skip it next time."""
+
+    name: str
+
+
+def _load_metadata(base: str, default: str) -> dict[str, dict]:
     metadata: dict[str, dict] = {}
-    for part in _parts(f"{base}/metadata.index.json", "metadata.tar"):
+    for part in _parts(f"{base}/metadata.index.json", default):
         for name, data in _stream_tar(f"{base}/{part}"):
             if name.endswith(".json"):
                 metadata[name[:-5]] = json.loads(data)
+    return metadata
+
+
+def supreme_court(year: int, limit: int, skip_parts: frozenset[str] = frozenset()) -> Iterator:
+    """Yields JudgmentRecord (and PartDone markers) for one year, at most `limit` judgments."""
+    metadata = _load_metadata(f"{SC_BUCKET}/metadata/tar/year={year}", "metadata.tar")
     data_base = f"{SC_BUCKET}/data/tar/year={year}/english"
     count = 0
     for part in _parts(f"{data_base}/english.index.json", "english.tar"):
+        if part in skip_parts:
+            continue
         for name, pdf in _stream_tar(f"{data_base}/{part}"):
             if not name.endswith(".pdf"):
                 continue
@@ -191,7 +213,6 @@ def supreme_court(year: int, limit: int) -> Iterator[JudgmentRecord]:
             meta = metadata.get(stem)
             if not meta:
                 continue  # never store a judgment without its court metadata
-            parsed = parse_sc_metadata(meta)
             yield JudgmentRecord(
                 source_code="sc-open-data",
                 source_key=f"{year}/{stem}",
@@ -199,23 +220,49 @@ def supreme_court(year: int, limit: int) -> Iterator[JudgmentRecord]:
                 court_level="supreme",
                 court_name="Supreme Court of India",
                 pdf=pdf,
-                **parsed,
+                **parse_sc_metadata(meta),
             )
             count += 1
             if count >= limit:
                 return
+        yield PartDone(part)
 
 
-def high_court(year: int, court: str, bench: str, limit: int) -> Iterator[JudgmentRecord]:
-    """`court` like "27_1" (Bombay), `bench` like "kolhcdb" - see the dataset README."""
-    meta_base = f"{HC_BUCKET}/metadata/tar/year={year}/court={court}/bench={bench}"
-    metadata: dict[str, dict] = {}
-    for name, data in _stream_tar(f"{meta_base}/metadata.tar.gz"):
-        if name.endswith(".json"):
-            metadata[name[:-5]] = json.loads(data)
+def parse_hc_mobile(meta: dict) -> dict:
+    """Structured metadata (the dataset's "mobile" source, no raw_html)."""
+    title = " ".join((meta.get("title") or "").split())
+    number, sep, _ = title.partition(" of ")
+    pet, res = (meta.get("petitioner") or "").strip(), (meta.get("respondent") or "").strip()
+    disposal = (meta.get("disposal_nature") or "").strip()
+    if meta.get("is_final") is False:
+        disposal = f"{disposal} (interim order)".strip()
+    try:
+        decided = date.fromisoformat(meta.get("decision_date") or "")
+    except ValueError:
+        decided = None
+    return {
+        "case_name": f"{pet} Vs {res}" if pet and res else (title.partition(" of ")[2] or title),
+        "case_number": number.strip() if sep and re.search(r"\d", number) else "",
+        "judges": _judges(meta.get("judge") or ""),
+        "cnr": (meta.get("cnr") or "").strip(),
+        "decision_date": decided,
+        "disposal": disposal,
+        "court_name": meta.get("court") or "",
+    }
+
+
+def high_court(
+    year: int, court: str, bench: str, limit: int, skip_parts: frozenset[str] = frozenset()
+) -> Iterator:
+    """`court` like "27_1" (Bombay), `bench` like "hcaurdb" - see HIGH_COURTS / list_benches()."""
+    metadata = _load_metadata(
+        f"{HC_BUCKET}/metadata/tar/year={year}/court={court}/bench={bench}", "metadata.tar.gz"
+    )
     data_base = f"{HC_BUCKET}/data/tar/year={year}/court={court}/bench={bench}"
     count = 0
     for part in _parts(f"{data_base}/data.index.json", "data.tar"):
+        if part in skip_parts:
+            continue
         for name, pdf in _stream_tar(f"{data_base}/{part}"):
             if not name.endswith(".pdf"):
                 continue
@@ -223,8 +270,8 @@ def high_court(year: int, court: str, bench: str, limit: int) -> Iterator[Judgme
             meta = metadata.get(stem)
             if not meta:
                 continue
-            parsed = parse_hc_metadata(meta)
-            court_name = parsed.pop("court_name") or "High Court"
+            parsed = parse_hc_metadata(meta) if meta.get("raw_html") else parse_hc_mobile(meta)
+            court_name = parsed.pop("court_name") or HIGH_COURTS.get(court, "High Court")
             yield JudgmentRecord(
                 source_code="hc-open-data",
                 source_key=f"{year}/{court}/{bench}/{stem}",
@@ -232,12 +279,52 @@ def high_court(year: int, court: str, bench: str, limit: int) -> Iterator[Judgme
                 court_level="high",
                 court_name=court_name,
                 bench=bench,
+                court_code=court.replace("_", "~"),
                 pdf=pdf,
                 **parsed,
             )
             count += 1
             if count >= limit:
                 return
+        yield PartDone(part)
+
+
+# The 25 High Courts in the open dataset (codes from its README / court-codes.json).
+HIGH_COURTS = {
+    "9_13": "Allahabad High Court",
+    "27_1": "Bombay High Court",
+    "19_16": "Calcutta High Court",
+    "18_6": "Gauhati High Court",
+    "36_29": "High Court for State of Telangana",
+    "28_2": "High Court of Andhra Pradesh",
+    "22_18": "High Court of Chhattisgarh",
+    "7_26": "High Court of Delhi",
+    "24_17": "High Court of Gujarat",
+    "2_5": "High Court of Himachal Pradesh",
+    "1_12": "High Court of Jammu and Kashmir",
+    "20_7": "High Court of Jharkhand",
+    "29_3": "High Court of Karnataka",
+    "32_4": "High Court of Kerala",
+    "23_23": "High Court of Madhya Pradesh",
+    "14_25": "High Court of Manipur",
+    "17_21": "High Court of Meghalaya",
+    "21_11": "High Court of Orissa",
+    "3_22": "High Court of Punjab and Haryana",
+    "8_9": "High Court of Rajasthan",
+    "11_24": "High Court of Sikkim",
+    "16_20": "High Court of Tripura",
+    "5_15": "High Court of Uttarakhand",
+    "33_10": "Madras High Court",
+    "10_8": "Patna High Court",
+}
+
+
+def list_benches(year: int, court: str) -> list[str]:
+    """Bench codes that exist in the dataset for this court and year (read from the bucket)."""
+    url = f"{HC_BUCKET}/?list-type=2&delimiter=/&prefix=data/tar/year={year}/court={court}/"
+    with http_open(url, timeout=60) as fh:
+        xml = fh.read().decode("utf-8", "replace")
+    return sorted(set(re.findall(r"bench=([A-Za-z0-9_\-]+)/</Prefix>", xml)))
 
 
 # ---------------------------------------------------------------- bare acts (India Code)

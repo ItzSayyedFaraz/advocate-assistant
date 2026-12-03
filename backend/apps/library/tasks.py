@@ -78,3 +78,9 @@ def weekly_digest() -> int:
 @shared_task(name="apps.library.tasks.monthly_digest")
 def monthly_digest() -> int:
     return send_digests("monthly")
+
+
+@shared_task(name="apps.library.tasks.sync_due_sources")
+def sync_due_sources() -> int:
+    """Hourly: start syncs for sources whose daily/weekly time has passed (if auto-sync is on)."""
+    return services.sync_due()

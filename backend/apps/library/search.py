@@ -17,7 +17,7 @@ from django.db.models import Case, Q, QuerySet, Value, When
 from django.db.models.functions import Replace
 
 from . import embeddings
-from .models import Judgment, JudgmentParagraph, Section
+from .models import Document, DocumentParagraph, Judgment, JudgmentParagraph, Section
 
 PAGE_SIZE = 20
 SEMANTIC_TOP = 60
@@ -128,6 +128,9 @@ def filter_judgments(params) -> QuerySet:
         qs = qs.filter(decision_date__gte=v)
     if v := params.get("to"):
         qs = qs.filter(decision_date__lte=v)
+    for name in ("country", "state", "language"):
+        if v := params.get(name):
+            qs = qs.filter(**{f"{name}__iexact": v})
     if v := params.get("added_after"):
         qs = qs.filter(added_at__gte=v)
     return qs
@@ -189,6 +192,12 @@ def search_sections(params, page: int = 1) -> tuple[list[Hit], int]:
     q = (params.get("q") or "").strip()
     mode = params.get("mode") or "keyword"
     qs = Section.objects.select_related("act")
+    if v := params.get("level"):
+        qs = qs.filter(act__level=v)
+    if v := params.get("state"):
+        qs = qs.filter(act__state__iexact=v)
+    if v := params.get("country"):
+        qs = qs.filter(act__country__iexact=v)
     if v := params.get("act"):
         qs = qs.filter(act__code=v)
     if v := params.get("section"):
@@ -211,3 +220,53 @@ def search_sections(params, page: int = 1) -> tuple[list[Hit], int]:
     total = qs.count()
     rows = qs.order_by(*order)[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
     return [Hit(s, None, snippet(s.text, q) if q else s.text[:280]) for s in rows], total
+
+
+def search_documents(params, page: int = 1) -> tuple[list[Hit], int]:
+    """Uploaded official documents (rules, notifications, circulars, reports)."""
+    q = (params.get("q") or "").strip()
+    mode = params.get("mode") or "keyword"
+    docs = Document.objects.all()
+    if v := params.get("doc_type"):
+        docs = docs.filter(doc_type=v)
+    for name in ("country", "state", "language"):
+        if v := params.get(name):
+            docs = docs.filter(**{f"{name}__iexact": v})
+    if v := params.get("authority"):
+        docs = docs.filter(authority__icontains=v)
+    if v := params.get("added_after"):
+        docs = docs.filter(added_at__gte=v)
+    if not q:
+        total = docs.count()
+        return [Hit(d, None, "") for d in docs[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]], total
+    paragraphs = DocumentParagraph.objects.filter(document__in=docs)
+    if mode == "semantic":
+        best = _semantic(paragraphs, q)
+        first: dict[int, tuple[int, float]] = {}
+        owner = dict(
+            DocumentParagraph.objects.filter(pk__in=[pk for pk, _ in best]).values_list("pk", "document_id")
+        )
+        for pk, score in best:
+            first.setdefault(owner[pk], (pk, score))
+        ordered = list(first.items())
+        chunk = ordered[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
+        objs = Document.objects.in_bulk([d for d, _ in chunk])
+        paras = DocumentParagraph.objects.in_bulk([pk for _, (pk, _) in chunk])
+        return [
+            Hit(objs[d], paras[pk], snippet(paras[pk].text, q), round(sc, 3)) for d, (pk, sc) in chunk
+        ], len(ordered)
+    matching = _text_filter(paragraphs, q, mode)
+    words = terms(q) if mode != "phrase" else [q]
+    found = set(matching.values_list("document_id", flat=True)) | set(
+        docs.filter(*[Q(title__icontains=w) for w in words]).values_list("pk", flat=True)
+    )
+    ids = docs.filter(pk__in=found)
+    total = ids.count()
+    page_objs = list(ids[(page - 1) * PAGE_SIZE : page * PAGE_SIZE])
+    first_para: dict[int, DocumentParagraph] = {}
+    for para in matching.filter(document__in=page_objs).order_by("document_id", "number"):
+        first_para.setdefault(para.document_id, para)
+    return [
+        Hit(d, first_para.get(d.pk), snippet(first_para[d.pk].text, q) if d.pk in first_para else "")
+        for d in page_objs
+    ], total

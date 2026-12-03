@@ -38,6 +38,7 @@ class IngestRun(models.Model):
         ACT = "act", "Bare act"
         MAPPING = "mapping", "Old/new code mapping"
         EMBEDDINGS = "embeddings", "Embeddings"
+        UPLOAD = "upload", "Uploaded document"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "Queued"
@@ -58,6 +59,8 @@ class IngestRun(models.Model):
     requested_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    feed = models.ForeignKey("Feed", null=True, blank=True, on_delete=models.SET_NULL, related_name="runs")
+    trigger = models.CharField(max_length=10, default="manual", help_text="manual | schedule | command")
     created_at = models.DateTimeField(auto_now_add=True)
     started_at = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
@@ -84,6 +87,10 @@ class Provenance(models.Model):
     ingest_run = models.ForeignKey(
         IngestRun, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    origin_note = models.CharField(max_length=300, blank=True, help_text="Where an uploaded item came from.")
+    # Scope: India first (Maharashtra sample); designed for all states and later other countries.
+    country = models.CharField(max_length=2, default="IN", help_text="ISO 3166-1 alpha-2")
+    state = models.CharField(max_length=80, blank=True, help_text="State / province, when it applies.")
     added_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -103,6 +110,7 @@ class Judgment(Provenance):
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     court_level = models.CharField(max_length=10, choices=CourtLevel.choices)
     court_name = models.CharField(max_length=120)
+    court_code = models.CharField(max_length=20, blank=True, help_text="Code used by the source, e.g. 27~1.")
     court = models.ForeignKey(
         "core.Court", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -171,6 +179,12 @@ class Act(Provenance):
     year = models.PositiveIntegerField()
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.IN_FORCE)
     status_note = models.CharField(max_length=300, blank=True)
+    level = models.CharField(
+        max_length=10,
+        default="central",
+        choices=[("central", "Central"), ("state", "State"), ("other", "Other")],
+    )
+    language = models.CharField(max_length=10, default="en")
     text_as_on = models.CharField(max_length=80, blank=True, help_text="Version date printed by the source.")
     published_date = models.DateField(null=True, blank=True, help_text="Date of enactment, if printed.")
 
@@ -265,6 +279,9 @@ class Bookmark(models.Model):
         JudgmentParagraph, null=True, blank=True, on_delete=models.CASCADE, related_name="+"
     )
     section = models.ForeignKey(Section, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    document = models.ForeignKey(
+        "Document", null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
     note = models.TextField(blank=True, max_length=5000)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -273,8 +290,23 @@ class Bookmark(models.Model):
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
-                condition=(Q(judgment__isnull=False, section__isnull=True))
-                | (Q(judgment__isnull=True, section__isnull=False, paragraph__isnull=True)),
+                condition=(Q(judgment__isnull=False, section__isnull=True, document__isnull=True))
+                | (
+                    Q(
+                        judgment__isnull=True,
+                        section__isnull=False,
+                        paragraph__isnull=True,
+                        document__isnull=True,
+                    )
+                )
+                | (
+                    Q(
+                        judgment__isnull=True,
+                        section__isnull=True,
+                        paragraph__isnull=True,
+                        document__isnull=False,
+                    )
+                ),
                 name="bookmark_one_target",
             ),
         ]
@@ -307,3 +339,121 @@ class TopicFollow(models.Model):
 
     def __str__(self) -> str:
         return self.query
+
+
+class Document(Provenance):
+    """Other authentic material added by an administrator (rules, notifications, circulars,
+    official reports, court practice directions ...). Stored with numbered paragraphs."""
+
+    class Type(models.TextChoices):
+        RULES = "rules", "Rules / regulations"
+        NOTIFICATION = "notification", "Notification / gazette"
+        CIRCULAR = "circular", "Circular / practice direction"
+        REPORT = "report", "Official report (e.g. Law Commission)"
+        FORM = "form", "Official form"
+        OTHER = "other", "Other official document"
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    title = models.CharField(max_length=500)
+    doc_type = models.CharField(max_length=20, choices=Type.choices, default=Type.OTHER)
+    authority = models.CharField(
+        max_length=200, blank=True, help_text="Issuing body, e.g. High Court of Bombay."
+    )
+    reference = models.CharField(max_length=200, blank=True, help_text="Number printed on the document.")
+    issued_date = models.DateField(null=True, blank=True)
+    language = models.CharField(max_length=10, default="en")
+    text_status = models.CharField(max_length=12, default="ok")
+    page_count = models.PositiveIntegerField(default=0)
+    file_key = models.CharField(max_length=300, blank=True)
+    file_name = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-issued_date", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["source", "source_key"], name="document_unique_in_source")
+        ]
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class DocumentParagraph(models.Model):
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="paragraphs")
+    number = models.PositiveIntegerField()
+    label = models.CharField(max_length=20, blank=True)
+    page = models.PositiveIntegerField(default=1)
+    text = models.TextField()
+    embedding = models.BinaryField(null=True, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["document", "number"]
+        constraints = [models.UniqueConstraint(fields=["document", "number"], name="docpara_unique_number")]
+
+    def __str__(self) -> str:
+        return f"para {self.number}"
+
+
+class Feed(models.Model):
+    """A configured thing to keep in sync: a court's judgments for a year, or an act's text."""
+
+    class Kind(models.TextChoices):
+        SC_JUDGMENTS = "sc_judgments", "Supreme Court judgments (open dataset)"
+        HC_JUDGMENTS = "hc_judgments", "High Court judgments (open dataset)"
+        ACT = "act", "Bare act (India Code PDF)"
+
+    class Schedule(models.TextChoices):
+        MANUAL = "manual", "Manual only"
+        DAILY = "daily", "Daily"
+        WEEKLY = "weekly", "Weekly"
+
+    class Mode(models.TextChoices):
+        NEW_ONLY = "new_only", "Add new items only (fast)"
+        FULL_CHECK = "full_check", "Also re-check stored items for changes"
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    name = models.CharField(max_length=200)
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    config = models.JSONField(default=dict, blank=True)
+    schedule = models.CharField(max_length=10, choices=Schedule.choices, default=Schedule.MANUAL)
+    mode = models.CharField(max_length=12, choices=Mode.choices, default=Mode.NEW_ONLY)
+    per_run_limit = models.PositiveIntegerField(default=200)
+    enabled = models.BooleanField(default=True)
+    state = models.JSONField(default=dict, blank=True, help_text="Sync progress, e.g. archive parts done.")
+    last_synced_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["name"], name="feed_unique_name")]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class LibrarySettings(models.Model):
+    """One row: whether scheduled syncing runs, and when (India time)."""
+
+    auto_sync = models.BooleanField(default=False)
+    daily_hour = models.PositiveSmallIntegerField(default=2)
+    weekly_weekday = models.PositiveSmallIntegerField(default=6, help_text="0 = Monday ... 6 = Sunday")
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name_plural = "Library settings"
+        constraints = [
+            models.CheckConstraint(condition=Q(daily_hour__lte=23), name="library_settings_hour"),
+            models.CheckConstraint(condition=Q(weekly_weekday__lte=6), name="library_settings_weekday"),
+        ]
+
+    def __str__(self) -> str:
+        return f"auto_sync={self.auto_sync}"
+
+    @classmethod
+    def current(cls) -> LibrarySettings:
+        return cls.objects.get_or_create(pk=1)[0]

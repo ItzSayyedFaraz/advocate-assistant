@@ -139,6 +139,18 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 
 **Fixed while testing Phase 7:** the Phase 2 payment/expense form could save an entry with no case when the client's case list arrived after the form opened (then missing from dashboard totals) — it now pre-selects the case once the list arrives; the dashboard cache is dropped after fee/case changes so old totals are never shown.
 
+## Phase 7b — AI providers, sources kept in sync, uploads, wider scope
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P7b.1 | AI settings: offline / Ollama search model, Ollama / Sarvam chat (for Phase 8), test connection, keys only in environment | Done | D-106; `bge-m3` pulled and checked on this laptop |
+| P7b.2 | Sources kept in sync: SC year, any of 25 High Courts + bench + year, act PDF; manual / daily / weekly; automatic on/off, time and weekday; "Sync now"; history | Done | D-107 |
+| P7b.3 | Incremental sync (new archive parts only), "current" year, structured High Court metadata, interim orders labelled | Done | D-108; real sync: 40 Supreme Court judgments of 2026 added |
+| P7b.4 | Upload other authentic material (official documents, state/central acts, judgments) with licence and origin; search, read, bookmark, open original | Done | D-109 |
+| P7b.5 | Country / state / level / language fields and filters for pan-India and later global scope | Done | D-110 |
+
+**Phase 7b checks (03-12-2026):** backend 323 passed (92% coverage), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 76 Vitest, typecheck, lint, build clean; Playwright e2e 12/12 passed.
+
 ## Part B features
 
 ### B1 Roles

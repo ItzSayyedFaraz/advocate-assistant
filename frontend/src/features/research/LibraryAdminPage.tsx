@@ -1,0 +1,347 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button } from "../../components/ui/Button";
+import { Alert, Badge, Card, PageHeader } from "../../components/ui/Card";
+import { SelectField, TextField } from "../../components/ui/Field";
+import { EmptyState, ErrorState, LoadingState } from "../../components/ui/StateViews";
+import { api } from "../../lib/api";
+import { useMe } from "../../lib/auth";
+import { errorMessage } from "../../lib/errors";
+import { formatDateTime } from "../../lib/format";
+import type { AISettingsInfo, AITestResult, FeedInfo, FeedKind, IngestRunInfo, SyncSettings } from "../../lib/types";
+import { ResearchNav } from "./shared";
+
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+const DOC_TYPES = ["rules", "notification", "circular", "report", "form", "other"] as const;
+
+export function LibraryAdminPage() {
+  const { t } = useTranslation();
+  const me = useMe().data;
+  if (me && me.account_type !== "admin") return <Alert tone="warning">{t("research.admin.onlyAdmins")}</Alert>;
+  return (
+    <div className="space-y-4">
+      <PageHeader title={t("research.admin.title")} description={t("research.admin.description")} />
+      <ResearchNav />
+      <SyncSettingsCard />
+      <FeedsCard />
+      <UploadCard />
+      <AISettingsCard />
+      <RunsCard />
+    </div>
+  );
+}
+
+function SyncSettingsCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["library-admin", "settings"], queryFn: () => api.get<SyncSettings>("/library/admin/settings/") });
+  const [autoSync, setAutoSync] = useState<boolean | null>(null); // shown at once, server confirms
+  const save = useMutation({
+    mutationFn: (body: Partial<SyncSettings>) => api.patch<SyncSettings>("/library/admin/settings/", body),
+    onError: () => setAutoSync(null),
+    onSuccess: (saved) => {
+      qc.setQueryData(["library-admin", "settings"], saved);
+      setAutoSync(null);
+      void qc.invalidateQueries({ queryKey: ["library-admin", "feeds"] });
+    },
+  });
+  return (
+    <Card title={t("research.admin.syncSettings")}>
+      {q.isPending ? <LoadingState label={t("common.loading")} /> : q.isError ? (
+        <ErrorState message={errorMessage(t, q.error)} onRetry={() => void q.refetch()} retryLabel={t("common.retry")} />
+      ) : (
+        <div className="space-y-3">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={autoSync ?? q.data.auto_sync}
+              onChange={(e) => { setAutoSync(e.target.checked); save.mutate({ auto_sync: e.target.checked }); }} />
+            {t("research.admin.autoSync")}
+          </label>
+          <p className="text-sm text-fg-muted">{t("research.admin.autoSyncHint")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <SelectField label={t("research.admin.dailyHour")} value={String(q.data.daily_hour)}
+              onChange={(e) => save.mutate({ daily_hour: Number(e.target.value) })}
+              options={HOURS.map((h) => ({ value: String(h), label: `${String(h).padStart(2, "0")}:00` }))} />
+            <SelectField label={t("research.admin.weeklyDay")} value={String(q.data.weekly_weekday)}
+              onChange={(e) => save.mutate({ weekly_weekday: Number(e.target.value) })}
+              options={WEEKDAYS.map((d) => ({ value: String(d), label: t(`research.admin.weekdays.${d}`) }))} />
+          </div>
+          {save.isError ? <Alert tone="danger" role="alert">{errorMessage(t, save.error)}</Alert> : null}
+          {save.isSuccess ? <p role="status" className="text-sm text-success">{t("research.admin.saved")}</p> : null}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function FeedsCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const feeds = useQuery({
+    queryKey: ["library-admin", "feeds"],
+    queryFn: () => api.get<FeedInfo[]>("/library/admin/feeds/"),
+    refetchInterval: (query) => (query.state.data?.some((f) => f.busy) ? 5000 : false),
+  });
+  const refresh = () => void qc.invalidateQueries({ queryKey: ["library-admin"] });
+  const update = useMutation({ mutationFn: ({ id, body }: { id: string; body: Partial<FeedInfo> }) => api.patch(`/library/admin/feeds/${id}/`, body), onSuccess: refresh });
+  const sync = useMutation({ mutationFn: (id: string) => api.post(`/library/admin/feeds/${id}/sync/`, {}), onSuccess: refresh });
+  const remove = useMutation({ mutationFn: (id: string) => api.delete(`/library/admin/feeds/${id}/`), onSuccess: refresh });
+  const [adding, setAdding] = useState(false);
+  return (
+    <Card title={t("research.admin.sources")} actions={<Button size="sm" onClick={() => setAdding((v) => !v)}>{t("research.admin.addSource")}</Button>}>
+      <p className="mb-3 text-sm text-fg-muted">{t("research.admin.sourcesHint")}</p>
+      {adding ? <AddFeedForm onDone={() => { setAdding(false); refresh(); }} /> : null}
+      {[update, sync, remove].map((m, i) => m.isError ? <Alert key={i} tone="danger" role="alert">{errorMessage(t, m.error)}</Alert> : null)}
+      {feeds.isPending ? <LoadingState label={t("common.loading")} /> : feeds.isError ? (
+        <ErrorState message={errorMessage(t, feeds.error)} onRetry={() => void feeds.refetch()} retryLabel={t("common.retry")} />
+      ) : feeds.data.length === 0 ? <EmptyState title={t("research.admin.noSources")} /> : (
+        <ul className="divide-y divide-border">
+          {feeds.data.map((f) => (
+            <li key={f.public_id} className="space-y-2 py-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{f.name}</span>
+                <Badge>{t(`research.admin.kinds.${f.kind}`)}</Badge>
+                {!f.enabled ? <Badge tone="warning">{t("research.admin.paused")}</Badge> : null}
+                {f.busy ? <Badge tone="info">{t("research.admin.syncing")}</Badge> : null}
+              </div>
+              <p className="text-xs text-fg-muted">
+                {f.last_synced_at ? t("research.admin.lastSynced", { date: formatDateTime(f.last_synced_at) }) : t("research.admin.neverSynced")}
+                {f.next_sync ? ` · ${t("research.admin.nextSync", { date: formatDateTime(f.next_sync) })}` : ""}
+                {f.last_run ? ` · ${t(`research.admin.status.${f.last_run.status}`)}: +${f.last_run.added}, ↻${f.last_run.updated}, =${f.last_run.skipped}, ✕${f.last_run.failed}` : ""}
+              </p>
+              {f.last_run?.message ? <p className="text-xs text-warning">{f.last_run.message}</p> : null}
+              <div className="flex flex-wrap items-end gap-2">
+                <SelectField label={t("research.admin.schedule")} value={f.schedule}
+                  onChange={(e) => update.mutate({ id: f.public_id, body: { schedule: e.target.value as FeedInfo["schedule"] } })}
+                  options={(["manual", "daily", "weekly"] as const).map((s) => ({ value: s, label: t(`research.admin.schedules.${s}`) }))} />
+                <Button size="sm" variant="secondary" onClick={() => update.mutate({ id: f.public_id, body: { enabled: !f.enabled } })}>
+                  {f.enabled ? t("research.admin.pause") : t("research.admin.resume")}
+                </Button>
+                <Button size="sm" onClick={() => sync.mutate(f.public_id)} disabled={f.busy || sync.isPending}>{t("research.admin.syncNow")}</Button>
+                <Button size="sm" variant="danger" onClick={() => { if (window.confirm(t("research.admin.confirmRemove"))) remove.mutate(f.public_id); }}>
+                  {t("research.admin.remove")}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function AddFeedForm({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
+  const [kind, setKind] = useState<FeedKind>("hc_judgments");
+  const [court, setCourt] = useState("27_1");
+  const [year, setYear] = useState("current");
+  const [benches, setBenches] = useState<string[]>([]);
+  const courts = useQuery({ queryKey: ["library-admin", "courts"], queryFn: () => api.get<{ code: string; name: string }[]>("/library/admin/courts/") });
+  const find = useMutation({
+    mutationFn: () => api.get<{ benches: string[] }>(`/library/admin/benches/?court=${court}&year=${year === "current" ? new Date().getFullYear() : year}`),
+    onSuccess: (r) => setBenches(r.benches),
+  });
+  const create = useMutation({ mutationFn: (body: object) => api.post("/library/admin/feeds/", body), onSuccess: onDone });
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
+    const config: Record<string, unknown> = kind === "act"
+      ? { code: f.code, url: f.url, info: { short_title: f.short_title, year: Number(f.act_year), status: f.act_status, level: f.level, state: f.state } }
+      : { year, ...(kind === "hc_judgments" ? { court, bench: f.bench } : {}) };
+    create.mutate({ name: f.name, kind, config, schedule: f.schedule, mode: f.mode, per_run_limit: Number(f.per_run_limit) });
+  }
+  return (
+    <form className="mb-4 space-y-3 rounded-md border border-border p-3" onSubmit={submit}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <SelectField label={t("research.admin.kind")} value={kind} onChange={(e) => setKind(e.target.value as FeedKind)}
+          options={(["sc_judgments", "hc_judgments", "act"] as const).map((k) => ({ value: k, label: t(`research.admin.kinds.${k}`) }))} />
+        <TextField label={t("research.admin.name")} name="name" required maxLength={200} />
+      </div>
+      {kind !== "act" ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {kind === "hc_judgments" ? (
+            <SelectField label={t("research.admin.court")} value={court} onChange={(e) => { setCourt(e.target.value); setBenches([]); }}
+              options={(courts.data ?? []).map((c) => ({ value: c.code, label: c.name }))} />
+          ) : null}
+          <TextField label={t("research.admin.year")} value={year} onChange={(e) => setYear(e.target.value)} hint={t("research.admin.yearHint")} />
+          {kind === "hc_judgments" ? (
+            <div className="space-y-1">
+              {benches.length ? (
+                <SelectField label={t("research.admin.bench")} name="bench" options={benches.map((b) => ({ value: b, label: b }))} />
+              ) : <TextField label={t("research.admin.bench")} name="bench" />}
+              <Button size="sm" variant="ghost" onClick={() => find.mutate()} disabled={find.isPending}>{t("research.admin.findBenches")}</Button>
+              {find.isError ? <p className="text-xs text-danger">{errorMessage(t, find.error)}</p> : null}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <TextField label={t("research.admin.actCode")} name="code" required hint={t("research.admin.actCodeHint")} />
+          <TextField label={t("research.admin.actUrl")} name="url" type="url" required hint={t("research.admin.actUrlHint")} className="sm:col-span-2" />
+          <TextField label={t("research.admin.shortTitle")} name="short_title" />
+          <TextField label={t("research.admin.year")} name="act_year" inputMode="numeric" />
+          <SelectField label={t("research.admin.actStatus")} name="act_status" options={[{ value: "in_force", label: t("research.inForce") }, { value: "repealed", label: t("research.repealed") }]} />
+          <SelectField label={t("research.actLevel")} name="level" options={[{ value: "central", label: t("research.central") }, { value: "state", label: t("research.stateLaw") }]} />
+          <TextField label={t("research.state")} name="state" />
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <SelectField label={t("research.admin.schedule")} name="schedule" defaultValue="manual"
+          options={(["manual", "daily", "weekly"] as const).map((s) => ({ value: s, label: t(`research.admin.schedules.${s}`) }))} />
+        <SelectField label={t("research.admin.mode")} name="mode" defaultValue="new_only"
+          options={(["new_only", "full_check"] as const).map((m) => ({ value: m, label: t(`research.admin.modes.${m}`) }))} />
+        <TextField label={t("research.admin.perRun")} name="per_run_limit" type="number" min={1} max={5000} defaultValue={200} />
+      </div>
+      {create.isError ? <Alert tone="danger" role="alert">{errorMessage(t, create.error)}</Alert> : null}
+      <Button type="submit" disabled={create.isPending}>{t("research.admin.saveSource")}</Button>
+    </form>
+  );
+}
+
+function UploadCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [kind, setKind] = useState<"document" | "act" | "judgment">("document");
+  const up = useMutation({
+    mutationFn: (body: FormData) => api.upload<IngestRunInfo>("/library/admin/uploads/", body),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["library-admin"] }),
+  });
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    for (const [k, v] of [...fd.entries()]) if (v === "") fd.delete(k);
+    fd.set("kind", kind);
+    up.mutate(fd, { onSuccess: () => (e.target as HTMLFormElement).reset() });
+  }
+  return (
+    <Card title={t("research.admin.addMaterial")}>
+      <p className="mb-3 text-sm text-fg-muted">{t("research.admin.addMaterialHint")}</p>
+      <form className="space-y-3" onSubmit={submit}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <SelectField label={t("research.admin.materialKind")} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}
+            options={(["document", "act", "judgment"] as const).map((k) => ({ value: k, label: t(`research.admin.materialKinds.${k}`) }))} />
+          <TextField label={t("research.admin.pdfFile")} name="file" type="file" accept="application/pdf" required />
+          <TextField label={t("research.admin.titleField")} name="title" required maxLength={500} />
+          <TextField label={t("research.admin.licenceField")} name="licence" required maxLength={100} hint={t("research.admin.licenceHint")} />
+          <TextField label={t("research.admin.originField")} name="origin_note" required maxLength={300} hint={t("research.admin.originHint")} />
+          <TextField label={t("research.admin.sourceUrl")} name="source_url" type="url" />
+          <SelectField label={t("research.language")} name="language" options={[{ value: "en", label: "English" }, { value: "hi", label: "हिन्दी" }, { value: "mr", label: "मराठी" }, { value: "other", label: t("research.admin.otherLanguage") }]} />
+          <TextField label={t("research.state")} name="state" />
+          {kind === "document" ? (
+            <>
+              <SelectField label={t("research.docType")} name="doc_type" options={DOC_TYPES.map((d) => ({ value: d, label: t(`research.docTypes.${d}`) }))} />
+              <TextField label={t("research.authority")} name="authority" />
+              <TextField label={t("research.admin.reference")} name="reference" />
+              <TextField label={t("research.admin.issuedDate")} name="issued_date" type="date" />
+            </>
+          ) : kind === "act" ? (
+            <>
+              <TextField label={t("research.admin.actCode")} name="code" required hint={t("research.admin.actCodeHint")} />
+              <TextField label={t("research.admin.year")} name="year" inputMode="numeric" required />
+              <SelectField label={t("research.actLevel")} name="level" options={[{ value: "central", label: t("research.central") }, { value: "state", label: t("research.stateLaw") }]} />
+              <SelectField label={t("research.admin.actStatus")} name="act_status" options={[{ value: "in_force", label: t("research.inForce") }, { value: "repealed", label: t("research.repealed") }]} />
+            </>
+          ) : (
+            <>
+              <SelectField label={t("research.courtLevel")} name="court_level" options={[{ value: "high", label: t("research.high") }, { value: "supreme", label: t("research.supreme") }]} />
+              <TextField label={t("research.court")} name="court_name" required />
+              <TextField label={t("research.admin.decisionDate")} name="decision_date" type="date" />
+              <TextField label={t("research.citation")} name="citation" />
+              <TextField label={t("research.caseName")} name="case_number" />
+              <TextField label={t("research.judge")} name="judges" />
+            </>
+          )}
+        </div>
+        {up.isError ? <Alert tone="danger" role="alert">{errorMessage(t, up.error)}</Alert> : null}
+        {up.isSuccess ? <p role="status" className="text-sm text-success">{t("research.admin.uploadQueued")}</p> : null}
+        <Button type="submit" disabled={up.isPending}>{t("research.admin.upload")}</Button>
+      </form>
+    </Card>
+  );
+}
+
+function AISettingsCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["ai-settings"], queryFn: () => api.get<AISettingsInfo>("/ai/settings/") });
+  const save = useMutation({
+    mutationFn: (body: Partial<AISettingsInfo>) => api.patch<AISettingsInfo>("/ai/settings/", body),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["ai-settings"] }); void qc.invalidateQueries({ queryKey: ["library-admin"] }); },
+  });
+  const test = useMutation({ mutationFn: () => api.post<AITestResult>("/ai/settings/test/", {}) });
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
+    const changingModel = f.embeddings_engine !== q.data?.embeddings_engine || (f.embeddings_engine === "ollama" && f.ollama_embed_model !== q.data?.ollama_embed_model);
+    if (changingModel && !window.confirm(t("research.admin.ai.confirmReembed"))) return;
+    save.mutate(f as unknown as Partial<AISettingsInfo>);
+  }
+  return (
+    <Card title={t("research.admin.ai.title")}>
+      {q.isPending ? <LoadingState label={t("common.loading")} /> : q.isError ? (
+        <ErrorState message={errorMessage(t, q.error)} onRetry={() => void q.refetch()} retryLabel={t("common.retry")} />
+      ) : (
+        <form key={q.data.embedding_model + q.data.llm_provider} className="space-y-3" onSubmit={submit}>
+          <p className="text-sm text-fg-muted">{t("research.admin.ai.current", { model: q.data.embedding_model, dims: q.data.embedding_dims })}</p>
+          {q.data.reembed_running ? <Alert>{t("research.admin.ai.reembedRunning")}</Alert> : null}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <SelectField label={t("research.admin.ai.searchEngine")} name="embeddings_engine" defaultValue={q.data.embeddings_engine}
+              options={[{ value: "hashing", label: t("research.admin.ai.hashing") }, { value: "ollama", label: t("research.admin.ai.ollama") }]} />
+            <TextField label={t("research.admin.ai.ollamaUrl")} name="ollama_url" defaultValue={q.data.ollama_url} />
+            <TextField label={t("research.admin.ai.embedModel")} name="ollama_embed_model" defaultValue={q.data.ollama_embed_model} hint={t("research.admin.ai.embedModelHint")} />
+            <SelectField label={t("research.admin.ai.chatProvider")} name="llm_provider" defaultValue={q.data.llm_provider}
+              options={(["none", "ollama", "sarvam"] as const).map((p) => ({ value: p, label: t(`research.admin.ai.providers.${p}`) }))} />
+            <TextField label={t("research.admin.ai.chatModel")} name="ollama_chat_model" defaultValue={q.data.ollama_chat_model} />
+            <SelectField label={t("research.admin.ai.sarvamModel")} name="sarvam_model" defaultValue={q.data.sarvam_model}
+              options={q.data.sarvam_models.map((m) => ({ value: m, label: m }))} />
+          </div>
+          <p className="text-sm">{q.data.sarvam_key_configured ? t("research.admin.ai.keyYes") : t("research.admin.ai.keyNo")}</p>
+          <Alert tone="warning">{t("research.admin.ai.privacy")}</Alert>
+          {save.isError ? <Alert tone="danger" role="alert">{errorMessage(t, save.error)}</Alert> : null}
+          {save.isSuccess ? <p role="status" className="text-sm text-success">{t("research.admin.saved")}</p> : null}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={save.isPending}>{t("research.admin.ai.save")}</Button>
+            <Button variant="secondary" onClick={() => test.mutate()} disabled={test.isPending}>{t("research.admin.ai.test")}</Button>
+          </div>
+          {test.data ? (
+            <ul className="text-sm">
+              <li>{t("research.admin.ai.searchEngine")}: {test.data.embeddings?.ok ? `✓ ${test.data.embeddings.model} (${test.data.embeddings.dims})` : `✕ ${test.data.embeddings?.error ?? ""}`}</li>
+              <li>{t("research.admin.ai.chatProvider")}: {test.data.llm === null ? t("research.admin.ai.providers.none") : test.data.llm.ok ? `✓ ${test.data.llm.sample}` : `✕ ${test.data.llm.error}`}</li>
+            </ul>
+          ) : null}
+        </form>
+      )}
+    </Card>
+  );
+}
+
+function RunsCard() {
+  const { t } = useTranslation();
+  const q = useQuery({
+    queryKey: ["library-admin", "runs"],
+    queryFn: () => api.get<IngestRunInfo[]>("/library/admin/runs/"),
+    refetchInterval: (query) => (query.state.data?.some((r) => r.status === "running" || r.status === "queued") ? 5000 : false),
+  });
+  return (
+    <Card title={t("research.admin.history")}>
+      {q.isPending ? <LoadingState label={t("common.loading")} /> : q.isError ? (
+        <ErrorState message={errorMessage(t, q.error)} onRetry={() => void q.refetch()} retryLabel={t("common.retry")} />
+      ) : q.data.length === 0 ? <EmptyState title={t("research.admin.noRuns")} /> : (
+        <ul className="divide-y divide-border text-sm">
+          {q.data.slice(0, 30).map((r) => (
+            <li key={r.public_id} className="py-2">
+              <span className="font-semibold">{r.feed ?? t(`research.admin.runKinds.${r.kind}`)}</span>
+              {" · "}<Badge tone={r.status === "failed" ? "danger" : r.status === "done" ? "success" : "info"}>{t(`research.admin.status.${r.status}`)}</Badge>
+              {" · "}{t(`research.admin.triggers.${r.trigger}`)} · {formatDateTime(r.created_at)}
+              {" · "}+{r.added} ↻{r.updated} ={r.skipped} ✕{r.failed}
+              {r.message ? <p className="text-xs text-warning">{r.message}</p> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

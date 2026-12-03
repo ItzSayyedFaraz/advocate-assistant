@@ -217,6 +217,14 @@ Indexes: GIN on `search_vector`, trigram on names/citations, HNSW on `embedding`
 - `library.SectionMapping` (old_section, new_section — either may be empty for new/dropped; relation; note; source_name required; source_url). CHECK at least one side; unique pair.
 - Private: `library.Folder` (owner, unique name), `library.Bookmark` (owner, folder, judgment [+ paragraph] **or** section — CHECK, note), `library.TopicFollow` (owner, query, court level, weekly/monthly, email, last_sent_at).
 
+**Added in Phase 7b:**
+- Provenance also has `origin_note`, `country` (ISO, default IN), `state`; `Judgment.court_code`; `Act.level` (central/state/other) and `Act.language`.
+- `library.Document` (+ `DocumentParagraph`): uploaded official material — title, doc_type, authority, reference, issued_date, language, original file key; unique (source, source_key). `Bookmark.document` (CHECK: exactly one target).
+- `library.Feed`: name (unique), kind (sc_judgments / hc_judgments / act), config JSON, schedule (manual/daily/weekly), mode (new_only/full_check), per_run_limit, enabled, state JSON (archive parts done per year), last_synced_at. `IngestRun.feed`, `IngestRun.trigger`, kind `upload`.
+- `library.LibrarySettings` (one row): auto_sync, daily_hour (0–23), weekly_weekday (0–6), with CHECKs.
+- `ai_assistant.AISettings` (one row): embeddings engine, Ollama URL/models, embedding dims, chat provider (none/ollama/sarvam), Sarvam model. No secrets.
+- PostgreSQL: GIN + vector column/HNSW also on `library_documentparagraph` (migration 0004).
+
 ## 8. AI assistant (Phase 8)
 
 | Table | Key fields | Notes |

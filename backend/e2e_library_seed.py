@@ -5,12 +5,20 @@ Made-up parties and a made-up act, marked as entered by an administrator - never
 
 from django.utils import timezone
 
+from apps.accounts.models import AccountType, User
 from apps.library import services, sources
 from apps.library.models import Act, Section, SectionMapping
 from tests.test_library import mini_pdf
 
+E2E_ADMIN = "library.admin@e2e.test"
+E2E_PASSWORD = "Synthetic-Pass-2024!"  # noqa: S105 - throwaway e2e database only
+
 
 def seed() -> None:
+    User.objects.create_user(
+        email=E2E_ADMIN, password=E2E_PASSWORD, full_name="Library Admin (synthetic)",
+        account_type=AccountType.ADMIN, email_verified_at=timezone.now(),
+    )  # fmt: skip
     for key, name, cite, date, para in (
         (
             "e2e/1",

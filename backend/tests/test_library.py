@@ -514,18 +514,23 @@ def test_follow_topics_and_digest(api, advocate, fake_bucket):
     assert tasks.send_digests("monthly", now=later) == 0  # this topic is weekly
 
 
-def test_embeddings_adapter(settings, monkeypatch):
+def test_embeddings_adapter(monkeypatch):
+    from apps.ai_assistant import providers
+    from apps.ai_assistant.models import AISettings
+
     a, b = embeddings.embed(["bail granted", "bail granted"])
-    assert a.shape == (settings.EMBEDDING_DIMS,) and abs(float(a @ a) - 1) < 1e-5 and float(a @ b) > 0.999
-    settings.EMBEDDINGS_ENGINE = "ollama"
+    assert a.shape == (embeddings.HASHING_DIMS,) and abs(float(a @ a) - 1) < 1e-5 and float(a @ b) > 0.999
+    cfg = AISettings.current()
+    cfg.embeddings_engine = "ollama"
+    cfg.save()
 
     def boom(*args, **kwargs):
         raise OSError("connection refused")
 
-    monkeypatch.setattr(embeddings.urllib.request, "urlopen", boom)
+    monkeypatch.setattr(providers.urllib.request, "urlopen", boom)
     with pytest.raises(embeddings.EmbeddingError):
         embeddings.embed(["x"])
-    assert embeddings.model_name().startswith("ollama:")
+    assert embeddings.model_name() == "ollama:bge-m3"
 
 
 def test_needs_ocr_when_pdf_has_no_text(fake_bucket):

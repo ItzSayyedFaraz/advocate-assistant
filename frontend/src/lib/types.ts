@@ -716,13 +716,15 @@ export interface SectionHit extends SectionSummary { snippet: string; score: num
 export interface SearchPage<T> { count: number; page: number; page_size: number; results: T[] }
 export interface ResearchFolder { public_id: string; name: string; count: number | null }
 export interface ResearchBookmark {
-  public_id: string; folder: ResearchFolder | null; note: string; created_at: string; type: "judgment" | "section";
+  public_id: string; folder: ResearchFolder | null; note: string; created_at: string; type: "judgment" | "section" | "document";
   judgment?: JudgmentSummary; paragraph?: { number: number; label: string; text: string }; section?: SectionSummary;
+  document?: DocumentSummary;
 }
 export interface JudgmentDetail extends JudgmentSummary, Provenance {
   page_count: number; paragraphs: { number: number; label: string; page: number; text: string }[]; bookmarks: ResearchBookmark[];
 }
 export interface ActInfo extends Provenance {
+  level: "central" | "state" | "other"; state: string; country: string;
   code: string; short_title: string; act_number: string; year: number; status: "in_force" | "repealed"; status_note: string; text_as_on: string; sections: number;
 }
 export interface ActDetail extends Omit<ActInfo, "sections"> { sections: { number: string; heading: string; chapter: string }[] }
@@ -732,4 +734,36 @@ export interface SectionDetail extends SectionSummary {
   old_equivalents: SectionMappingInfo[]; new_equivalents: SectionMappingInfo[]; bookmarks: ResearchBookmark[];
 }
 export interface TopicFollowInfo { public_id: string; query: string; court_level: "" | "supreme" | "high"; frequency: "weekly" | "monthly"; email: boolean; last_sent_at: string | null }
-export interface AboutData { sources: (LibrarySource & { judgments: number; acts: number; last_added: string | null })[]; mappings: number }
+export interface AboutData { sources: (LibrarySource & { judgments: number; acts: number; documents: number; last_added: string | null })[]; mappings: number }
+
+// ---- Research library administration & AI settings (Phase 7b)
+export type DocType = "rules" | "notification" | "circular" | "report" | "form" | "other";
+export interface DocumentSummary {
+  public_id: string; title: string; doc_type: DocType; authority: string; reference: string; issued_date: string | null;
+  language: string; country: string; state: string; added_at: string; text_status: string;
+}
+export interface DocumentHit extends DocumentSummary { paragraph: { number: number; label: string } | null; snippet: string; score: number | null }
+export interface DocumentDetail extends DocumentSummary, Provenance {
+  origin_note: string; page_count: number; has_file: boolean;
+  paragraphs: { number: number; label: string; page: number; text: string }[]; bookmarks: ResearchBookmark[];
+}
+export interface IngestRunInfo {
+  public_id: string; source: string; kind: string; feed: string | null; trigger: string; status: "queued" | "running" | "done" | "failed";
+  added: number; updated: number; skipped: number; failed: number; message: string; created_at: string; finished_at: string | null;
+}
+export type FeedKind = "sc_judgments" | "hc_judgments" | "act";
+export interface FeedInfo {
+  public_id: string; name: string; kind: FeedKind; config: Record<string, unknown>; schedule: "manual" | "daily" | "weekly";
+  mode: "new_only" | "full_check"; per_run_limit: number; enabled: boolean; last_synced_at: string | null; next_sync: string | null;
+  busy: boolean; last_run: IngestRunInfo | null;
+}
+export interface SyncSettings { auto_sync: boolean; daily_hour: number; weekly_weekday: number }
+export interface AISettingsInfo {
+  embeddings_engine: "hashing" | "ollama"; ollama_url: string; ollama_embed_model: string; embedding_dims: number; embedding_model: string;
+  llm_provider: "none" | "ollama" | "sarvam"; ollama_chat_model: string; sarvam_model: string; sarvam_models: string[];
+  sarvam_key_configured: boolean; reembed_running: boolean;
+}
+export interface AITestResult {
+  embeddings: { ok: boolean; dims?: number; model?: string; error?: string } | null;
+  llm: { ok: boolean; sample?: string; error?: string } | null;
+}

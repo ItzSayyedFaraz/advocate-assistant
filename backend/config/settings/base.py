@@ -180,6 +180,7 @@ CELERY_BEAT_SCHEDULE = {
     "stale-tool-jobs": {"task": "apps.utilities.tasks.fail_stale_tool_jobs", "schedule": 10 * 60},
     "appointments": {"task": "apps.appointments.tasks.appointment_housekeeping", "schedule": 5 * 60},
     # Research library digests (India time): Mondays 07:30 and the 1st of each month 07:45
+    "library-sync": {"task": "apps.library.tasks.sync_due_sources", "schedule": crontab(minute=5)},
     "library-weekly-digest": {
         "task": "apps.library.tasks.weekly_digest",
         "schedule": crontab(minute=30, hour=7, day_of_week=1),
@@ -252,7 +253,9 @@ JITSI_BASE_URL = env("JITSI_BASE_URL", default="https://meet.jit.si")
 # Research library (Phase 7)
 LIBRARY_INGEST_RUNNER = env("LIBRARY_INGEST_RUNNER", default="celery")  # celery | thread | inline
 EMBEDDINGS_ENGINE = env("EMBEDDINGS_ENGINE", default="hashing")  # hashing (offline) | ollama
-OLLAMA_EMBED_MODEL = env("OLLAMA_EMBED_MODEL", default="all-minilm")
+OLLAMA_EMBED_MODEL = env("OLLAMA_EMBED_MODEL", default="bge-m3")  # default only; admins change it in the app
+SARVAM_API_KEY = env("SARVAM_API_KEY", default="")  # secret: environment only, never stored or shown
+LIBRARY_UPLOAD_MAX_BYTES = env.int("LIBRARY_UPLOAD_MAX_BYTES", default=50 * 1024 * 1024)
 EMBEDDING_DIMS = env.int("EMBEDDING_DIMS", default=384)  # must match the model; change = re-embed
 
 # --- Logging: never log passwords, tokens or confidential case text. --------

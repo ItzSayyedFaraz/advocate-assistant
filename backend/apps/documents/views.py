@@ -496,6 +496,25 @@ class SignedFileView(APIView):
                 obj=message.thread,
                 kind="chat",
             )
+        if data.get("k") == "library":
+            from apps.library.models import Document
+            from apps.library.views import RESEARCHERS
+
+            if request.user.account_type not in RESEARCHERS:
+                raise Http404
+            doc = get_object_or_404(Document, public_id=data["id"])
+            if not doc.file_key:
+                raise Http404
+            return _send(
+                request,
+                key=doc.file_key,
+                mime="application/pdf",
+                filename=doc.file_name or f"{doc.title[:80]}.pdf",
+                disposition=disposition,
+                chamber=None,
+                obj=doc,
+                kind="library",
+            )
         if data.get("k") == "tool":
             from apps.utilities.models import ToolJob
 

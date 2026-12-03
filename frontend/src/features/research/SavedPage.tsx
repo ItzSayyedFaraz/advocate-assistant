@@ -10,7 +10,7 @@ import { api } from "../../lib/api";
 import { errorMessage } from "../../lib/errors";
 import { formatDate } from "../../lib/format";
 import type { AboutData, ResearchBookmark, ResearchFolder, TopicFollowInfo } from "../../lib/types";
-import { BookmarkEditor, CitationLine, JudgmentTitle, ResearchNav, SectionTitle } from "./shared";
+import { BookmarkEditor, CitationLine, DocumentTitle, JudgmentTitle, ResearchNav, SectionTitle } from "./shared";
 import { useFolders } from "./useFolders";
 
 export function SavedPage() {
@@ -53,7 +53,7 @@ function SavedItem({ b }: { b: ResearchBookmark }) {
           <div><CitationLine j={b.judgment} /></div>
           {b.paragraph ? <p className="text-sm"><span className="font-semibold">{t("research.paraShort", { number: b.paragraph.number })}</span> {b.paragraph.text}</p> : null}
         </>
-      ) : b.section ? <SectionTitle s={b.section} /> : null}
+      ) : b.section ? <SectionTitle s={b.section} /> : b.document ? <DocumentTitle d={b.document} /> : null}
       <p className="text-xs text-fg-muted">
         {b.folder ? `${b.folder.name} · ` : ""}{t("research.savedOn", { date: formatDate(b.created_at) })}
       </p>
@@ -61,7 +61,7 @@ function SavedItem({ b }: { b: ResearchBookmark }) {
       <Button size="sm" variant="ghost" onClick={() => setEditing((v) => !v)}>{t("research.editSaved")}</Button>
       {editing ? (
         <BookmarkEditor
-          target={b.judgment ? { judgment: b.judgment.public_id } : { act: b.section!.act.code, section: b.section!.number }}
+          target={b.judgment ? { judgment: b.judgment.public_id } : b.document ? { document: b.document.public_id } : { act: b.section!.act.code, section: b.section!.number }}
           existing={b} onDone={() => setEditing(false)} />
       ) : null}
     </li>
@@ -167,7 +167,7 @@ export function AboutDataPage() {
                 <a className="font-semibold text-primary underline" href={s.url} target="_blank" rel="noreferrer">{s.name}</a>
                 <p className="text-sm">{s.attribution}</p>
                 <p className="text-xs text-fg-muted">
-                  {t("research.licence", { licence: s.licence })} · {t("research.judgmentCount", { count: s.judgments })} · {t("research.actCount", { count: s.acts })}
+                  {t("research.licence", { licence: s.licence })} · {t("research.judgmentCount", { count: s.judgments })} · {t("research.actCount", { count: s.acts })} · {t("research.documentCount", { count: s.documents })}
                   {s.last_added ? ` · ${t("research.lastAdded", { date: formatDate(s.last_added) })}` : ""}
                 </p>
               </li>
