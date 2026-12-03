@@ -229,10 +229,13 @@ Indexes: GIN on `search_vector`, trigram on names/citations, HNSW on `embedding`
 
 | Table | Key fields | Notes |
 |---|---|---|
-| ai_assistant.ResearchSession | chamber, user, case (nullable), court/state, date_of_incident, language | |
-| ai_assistant.ResearchMessage | session, role, content, model, tokens | |
-| ai_assistant.AnswerClaim | message, claim_text, label (`verified_source`/`ai_summary`/`no_source_found`), cited_paragraph (FK) / cited_section (FK) | Citation re-checked against DB before display. |
-| ai_assistant.EvalCase / EvalRun | question, expected sources; run metrics (accuracy, unsupported-claim rate) | |
+| ai_assistant.ResearchSession | public_id, chamber, user, case (nullable), case_documents (public_ids), title, facts, court, state, incident_date, language (CHECK en/mr/hi), saved_to_case_at, saved_by | Private to `user`; readable by case viewers once saved to the case. |
+| ai_assistant.ResearchMessage | public_id, session, question, status (pending/running/done/failed), mode (ai/sources), model, answer JSON (sources by database key + text hash, notes, stats), error, prompt_tokens, output_tokens, seconds | |
+| ai_assistant.AnswerClaim | message, part, position, text, label (`verified_source`/`ai_summary`/`no_source_found`/`removed`), one of section / judgment_paragraph / document_paragraph / case_document_version (+case_chunk), source_hash | CHECK: at most one source. Re-checked against the database before display; `removed` is never shown. |
+| ai_assistant.EvalCase | code, question, language, kind (normal/no_source/injection), expected JSON, case_text, incident_date | Loaded from `eval/questions.json`. |
+| ai_assistant.EvalRun | public_id, status, mode, model, embedding_model, metrics JSON, results JSON | |
+
+Chamber permission `ai.use` added to the catalogue (JSON flags; no migration).
 
 ## 9. Forum (Phase 9)
 

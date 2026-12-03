@@ -767,3 +767,37 @@ export interface AITestResult {
   embeddings: { ok: boolean; dims?: number; model?: string; error?: string } | null;
   llm: { ok: boolean; sample?: string; error?: string } | null;
 }
+
+// ---- AI legal assistant (Phase 8)
+export interface Attribution { name: string; licence: string; attribution: string; url: string }
+interface SourceBase { changed?: boolean; missing?: boolean; hidden?: boolean; title?: string }
+export type AnswerSource =
+  | (SourceBase & { kind: "section"; act: { code: string; short_title: string; status: string }; number: string; heading: string; text: string; attribution: Attribution })
+  | (SourceBase & { kind: "judgment"; judgment: JudgmentSummary; paragraph: number; label: string; page: number; text: string; attribution: Attribution })
+  | (SourceBase & { kind: "document"; document: { public_id: string; title: string; doc_type: DocType; authority: string }; paragraph: number; text: string; attribution: Attribution })
+  | (SourceBase & { kind: "case"; document: { public_id: string; title: string }; version: number; part: number; text: string })
+  | (SourceBase & { kind: "unknown" });
+export type ClaimLabel = "verified_source" | "ai_summary" | "no_source_found" | "source_missing";
+export interface AnswerItem { text: string; label: ClaimLabel; sources: AnswerSource[] }
+export type AnswerPart = "facts" | "missing" | "issues" | "sections" | "judgments" | "counter" | "next";
+export interface AnswerNote { code: string; act?: string; number?: string; date?: string; has_ipc?: boolean; title?: string; source?: AnswerSource }
+export interface ResearchMessageInfo {
+  public_id: string; question: string; status: "pending" | "running" | "done" | "failed"; mode: "ai" | "sources"; model: string;
+  error: string; created_at: string; finished_at: string | null; seconds: number;
+  parts: Record<AnswerPart, AnswerItem[]>; other_sources: AnswerSource[]; notes: AnswerNote[]; removed_count: number;
+}
+export interface ResearchSessionSummary {
+  public_id: string; title: string; case: { public_id: string; title: string } | null; saved_to_case: boolean; language: "en" | "mr" | "hi";
+  mine: boolean; author: string; created_at: string; updated_at: string;
+}
+export interface ResearchSessionDetail extends ResearchSessionSummary {
+  facts: string; court: string; state: string; incident_date: string | null; case_documents: string[]; saved_to_case_at: string | null;
+  messages: ResearchMessageInfo[];
+}
+export interface AssistantStatus { mode: "ai" | "sources"; provider: "none" | "ollama" | "sarvam"; model: string; external: boolean; can_use: boolean; embedding_model: string }
+export interface EvalRunInfo {
+  public_id: string; status: "running" | "done" | "failed"; mode: "sources" | "ai"; model: string; embedding_model: string; message: string;
+  created_at: string; finished_at: string | null;
+  metrics: Partial<Record<"questions" | "accuracy" | "accuracy_normal" | "accuracy_no_source" | "retrieval_hit_rate" | "unsupported_claim_rate"
+    | "injection_cases" | "injection_followed_by_model" | "injection_shown_after_checks" | "avg_seconds", number | null>> & { held_out?: Record<string, number | null> };
+}

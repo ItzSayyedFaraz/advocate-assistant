@@ -10,7 +10,7 @@ import { api } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { errorMessage } from "../../lib/errors";
 import { formatDateTime } from "../../lib/format";
-import type { AISettingsInfo, AITestResult, FeedInfo, FeedKind, IngestRunInfo, SyncSettings } from "../../lib/types";
+import type { AISettingsInfo, AITestResult, EvalRunInfo, FeedInfo, FeedKind, IngestRunInfo, SyncSettings } from "../../lib/types";
 import { ResearchNav } from "./shared";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -29,6 +29,7 @@ export function LibraryAdminPage() {
       <FeedsCard />
       <UploadCard />
       <AISettingsCard />
+      <EvalCard />
       <RunsCard />
     </div>
   );
@@ -342,6 +343,63 @@ function RunsCard() {
           ))}
         </ul>
       )}
+    </Card>
+  );
+}
+
+const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${Math.round(v * 100)}%`);
+
+/** Runs the assistant's test questions and shows the measured numbers (nothing is hidden). */
+function EvalCard() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const runs = useQuery({
+    queryKey: ["ai", "eval"], queryFn: () => api.get<EvalRunInfo[]>("/ai/eval/"),
+    refetchInterval: (q) => (q.state.data?.some((r) => r.status === "running") ? 5000 : false),
+  });
+  const start = useMutation({
+    mutationFn: (mode: "sources" | "ai") => api.post<EvalRunInfo>("/ai/eval/", { mode }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["ai", "eval"] }),
+  });
+  const running = runs.data?.some((r) => r.status === "running");
+  return (
+    <Card title={t("research.admin.evalTitle")}>
+      <div className="space-y-3">
+        <p className="text-sm text-fg-muted">{t("research.admin.evalHelp")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="secondary" disabled={running || start.isPending} onClick={() => start.mutate("sources")}>{t("research.admin.evalSources")}</Button>
+          <Button size="sm" variant="secondary" disabled={running || start.isPending} onClick={() => start.mutate("ai")}>{t("research.admin.evalAi")}</Button>
+        </div>
+        {start.isError ? <Alert tone="danger" role="alert">{errorMessage(t, start.error)}</Alert> : null}
+        {runs.isPending ? <LoadingState label={t("common.loading")} /> :
+          runs.isError ? <ErrorState message={errorMessage(t, runs.error)} onRetry={() => void runs.refetch()} retryLabel={t("common.retry")} /> :
+          runs.data.length === 0 ? <EmptyState title={t("research.admin.evalNone")} /> : (
+            <ul className="divide-y divide-border text-sm">
+              {runs.data.map((r) => (
+                <li key={r.public_id} className="space-y-1 py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={r.status === "done" ? "success" : r.status === "failed" ? "danger" : "info"}>{t(`research.admin.evalStatus.${r.status}`)}</Badge>
+                    <span>{formatDateTime(r.created_at)} · {r.mode === "ai" ? r.model : t("research.admin.evalSourcesOnly")} · {r.embedding_model}</span>
+                  </div>
+                  <p>
+                    {t("research.admin.evalLine", {
+                      questions: r.metrics.questions ?? 0, accuracy: pct(r.metrics.accuracy), retrieval: pct(r.metrics.retrieval_hit_rate),
+                      noSource: pct(r.metrics.accuracy_no_source), unsupported: pct(r.metrics.unsupported_claim_rate),
+                    })}
+                  </p>
+                  {r.metrics.injection_cases ? (
+                    <p>{t("research.admin.evalInjection", {
+                      cases: r.metrics.injection_cases, followed: r.metrics.injection_followed_by_model ?? 0, shown: r.metrics.injection_shown_after_checks ?? 0,
+                    })}</p>
+                  ) : null}
+                  {r.metrics.held_out ? (
+                    <p>{t("research.admin.evalHeldOut", { questions: r.metrics.held_out.questions ?? 0, accuracy: pct(r.metrics.held_out.accuracy) })}</p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+      </div>
     </Card>
   );
 }

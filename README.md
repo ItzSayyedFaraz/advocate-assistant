@@ -3,7 +3,7 @@
 Practice-management platform for Indian advocates (Marathi-first), with a free client door.
 Everything in development runs **free on your laptop** — see [PROMPT.md](PROMPT.md) and [WORKFLOW.md](WORKFLOW.md).
 
-Current phase: **7b — research library with AI providers, scheduled source sync and uploads**. See [docs/STATUS.md](docs/STATUS.md).
+Current phase: **8 — AI legal assistant (sourced answers, citation checks, evaluation)**. See [docs/STATUS.md](docs/STATUS.md).
 
 ## One-command setup (Docker)
 

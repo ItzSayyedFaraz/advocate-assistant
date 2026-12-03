@@ -26,6 +26,7 @@ CATALOG: dict[str, str] = {
     "messages.send_client": "Send messages to clients",
     "calendar.view_all": "See the whole chamber calendar",
     "dashboard.view_finance": "See fee figures on the dashboard",
+    "ai.use": "Use the AI legal assistant",
 }
 
 DEFAULTS: dict[str, dict[str, bool]] = {
@@ -44,6 +45,7 @@ DEFAULTS: dict[str, dict[str, bool]] = {
         "messages.send_client": False,
         "calendar.view_all": True,
         "dashboard.view_finance": False,
+        "ai.use": True,
     },
     Role.STAFF: {
         "cases.view_all": True,
@@ -60,6 +62,7 @@ DEFAULTS: dict[str, dict[str, bool]] = {
         "messages.send_client": False,
         "calendar.view_all": True,
         "dashboard.view_finance": True,
+        "ai.use": False,
     },
 }
 

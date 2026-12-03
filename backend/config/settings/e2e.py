@@ -17,7 +17,12 @@ PRIVATE_MEDIA_ROOT = BASE_DIR / ".e2e_private_media"  # noqa: F405
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,  # noqa: F405
-    "DEFAULT_THROTTLE_RATES": {"auth": "1000/min", "triage": "1000/min", "library_search": "1000/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "1000/min",
+        "triage": "1000/min",
+        "library_search": "1000/min",
+        "ai_ask": "1000/min",
+    },
 }  # noqa: F405
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
@@ -31,3 +36,4 @@ TOOL_JOB_RUNNER = "thread"
 # The client door is tested end to end (it stays off by default everywhere else).
 FEATURE_PUBLIC_DIRECTORY = True
 LIBRARY_INGEST_RUNNER = "thread"
+AI_RUNNER = "thread"

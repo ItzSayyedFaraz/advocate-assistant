@@ -147,6 +147,7 @@ REST_FRAMEWORK = {
         "auth": "20/min",  # login, signup, reset, verification, invite lookup (per IP)
         "triage": "60/hour",  # "describe your problem" suggestions (per IP / user)
         "library_search": "120/min",  # research library search (per user)
+        "ai_ask": "30/hour",  # AI assistant questions (per user)
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
@@ -158,6 +159,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "AppointmentModeEnum": "apps.appointments.models.Appointment.Mode",
         "AppointmentStatusEnum": "apps.appointments.models.Appointment.Status",
+        "ResearchLanguageEnum": [("en", "en"), ("mr", "mr"), ("hi", "hi")],
     },
 }
 
@@ -256,6 +258,8 @@ EMBEDDINGS_ENGINE = env("EMBEDDINGS_ENGINE", default="hashing")  # hashing (offl
 OLLAMA_EMBED_MODEL = env("OLLAMA_EMBED_MODEL", default="bge-m3")  # default only; admins change it in the app
 SARVAM_API_KEY = env("SARVAM_API_KEY", default="")  # secret: environment only, never stored or shown
 LIBRARY_UPLOAD_MAX_BYTES = env.int("LIBRARY_UPLOAD_MAX_BYTES", default=50 * 1024 * 1024)
+AI_CHAT_TIMEOUT = env.int("AI_CHAT_TIMEOUT", default=900)  # seconds; a laptop CPU model is slow
+AI_RUNNER = env("AI_RUNNER", default="celery")  # celery | thread | inline (answers run in the background)
 EMBEDDING_DIMS = env.int("EMBEDDING_DIMS", default=384)  # must match the model; change = re-embed
 
 # --- Logging: never log passwords, tokens or confidential case text. --------

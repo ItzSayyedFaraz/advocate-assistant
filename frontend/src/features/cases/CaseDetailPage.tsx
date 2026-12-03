@@ -16,6 +16,7 @@ import { errorMessage } from "../../lib/errors";
 import { formatDate, formatINR } from "../../lib/format";
 import { localName, useCourts } from "../../lib/reference";
 import { TEMPLATE_CATEGORIES, type CaseDetail, type CaseDocumentInfo, type CaseNote, type DraftInfo, type Paginated, type PresetInfo, type RecordDetail, type Task, type TemplateInfo, type TimelineEvent } from "../../lib/types";
+import { CaseResearchCard } from "../assistant/SessionPage";
 import { TaskForm } from "../tasks/TaskForm";
 import { HearingDiary } from "./HearingDiary";
 
@@ -279,6 +280,7 @@ export function CaseDetailPage() {
       <CaseFilesCard caseId={caseId} />
       <CaseDrafts caseId={caseId} />
       <CaseDocuments caseId={caseId} />
+      <CaseResearchCard caseId={caseId} />
       <Notes caseId={caseId} />
       <Timeline caseId={caseId} />
     </div>

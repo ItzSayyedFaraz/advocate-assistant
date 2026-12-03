@@ -92,3 +92,64 @@ class AITestView(APIView):
     @extend_schema(request=None, responses={200: None})
     def post(self, request):
         return Response(providers.test_connection())
+
+
+# ---------------------------------------------------------------- evaluation (platform admins)
+
+
+def eval_json(run, results: bool = False) -> dict:
+    out = {
+        "public_id": str(run.public_id),
+        "status": run.status,
+        "mode": run.mode,
+        "model": run.model,
+        "embedding_model": run.embedding_model,
+        "metrics": run.metrics,
+        "message": run.message,
+        "created_at": run.created_at.isoformat(),
+        "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+    }
+    if results:
+        out["results"] = run.results
+    return out
+
+
+class EvalStartSerializer(serializers.Serializer):
+    mode = serializers.ChoiceField(choices=["sources", "ai"])
+
+
+class EvalListView(APIView):
+    permission_classes = [IsAuthenticated, IsPlatformAdmin]
+
+    @extend_schema(operation_id="ai_eval_list", responses={200: None})
+    def get(self, request):
+        from .models import EvalRun
+
+        return Response([eval_json(r) for r in EvalRun.objects.all()[:20]])
+
+    @extend_schema(request=EvalStartSerializer, responses={202: None})
+    def post(self, request):
+        from .evaluation import start_eval
+        from .models import EvalRun
+
+        ser = EvalStartSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        if EvalRun.objects.filter(status=EvalRun.Status.RUNNING).exists():
+            raise ValidationError({"mode": ["An evaluation is already running."]}, code="busy")
+        if ser.validated_data["mode"] == "ai" and AISettings.current().llm_provider == AISettings.LLM.NONE:
+            raise ValidationError({"mode": ["Switch on an AI chat model first."]}, code="ai_off")
+        run = start_eval(ser.validated_data["mode"], request.user)
+        audit.record("ai.eval.start", request=request, obj=run, metadata={"mode": run.mode})
+        return Response(eval_json(run), status=202)
+
+
+class EvalDetailView(APIView):
+    permission_classes = [IsAuthenticated, IsPlatformAdmin]
+
+    @extend_schema(responses={200: None})
+    def get(self, request, public_id):
+        from django.shortcuts import get_object_or_404
+
+        from .models import EvalRun
+
+        return Response(eval_json(get_object_or_404(EvalRun, public_id=public_id), results=True))

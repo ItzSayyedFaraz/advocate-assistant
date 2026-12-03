@@ -31,3 +31,8 @@ ignore = ["S101"]  # assert is fine in tests
 "tests/test_library_admin.py" = ["S105", "S106", "E501", "F811"]  # shared pytest fixtures imported from test_library
 "apps/drafting/library.py" = ["E501"]
 "apps/drafting/render.py" = ["E501"]
+# The assistant's prompt, the export labels (en/mr) and the glossary are prose.
+"apps/ai_assistant/assistant.py" = ["E501"]
+"apps/ai_assistant/export.py" = ["E501"]
+"apps/ai_assistant/retrieval.py" = ["E501"]
+"tests/test_ai_assistant.py" = ["S105", "S106", "E501", "F811"]

@@ -151,6 +151,24 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 
 **Phase 7b checks (03-12-2026):** backend 323 passed (92% coverage), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 76 Vitest, typecheck, lint, build clean; Playwright e2e 12/12 passed.
 
+## Phase 8 — AI legal assistant
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P8.1 | LLM adapter (Ollama now, Sarvam option, Bedrock later), embeddings adapter | Done | D-106, D-112; JSON mode and token counts |
+| P8.2 | Hybrid search (keyword + meaning) with reranking; named sections; old/new criminal code note | Done | D-113 |
+| P8.3 | Permission-aware retrieval: library + only the linked, visible case's files; `ai.use` permission | Done | D-114 |
+| P8.4 | Answer format per B6.1; every claim linked to a stored paragraph/section; citation check before showing; "no source found" | Done | D-111, D-112 |
+| P8.5 | Save to case, export PDF/Word (en/mr), history, follow-up questions | Done | D-117 |
+| P8.6 | Evaluation set (53 questions, 13 held out) with accuracy and unsupported-claim rate; prompt-injection tests | Done | D-115, D-116; results below |
+
+**Evaluation (03-12-2026, demo library, offline search engine):**
+- Library sources only, 40 tuned questions: correct 89% (normal 30/33, "no source" 3/4, Marathi/Hindi 3/3); injection tests: nothing forbidden shown.
+- **Held-out 13 questions (not used for tuning): correct 69%** (8/11 normal, 1/2 "no source"). This is the more realistic figure for the offline engine; `bge-m3` should do better but re-embedding takes ~34 h on this laptop.
+- With the AI model: one full sample answer with `llama3` took 508 s; 2 of 4 legal statements were removed by the citation check (the model named real sources by title; fixed by matching exact citations). A 12-question AI run fell back to "sources only" because `llama3` needs 5.1 GiB free memory and only 3.9 GiB was free - **AI-mode accuracy and unsupported-claim rate not yet measured**; `llama3.2:3b` (2 GB) is downloading for this.
+
+**Phase 8 checks (03-12-2026):** backend 342 passed (92% coverage), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 84 Vitest, typecheck, lint, build clean; Playwright e2e 13/13 passed.
+
 ## Part B features
 
 ### B1 Roles
@@ -206,8 +224,8 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 ### B6 AI & research library
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| B6.1 | AI chat with sourced answers only | 8 | Not started |
-| B6.2 | Research library (judgments, bare acts, search, bookmarks, notes) | 7 | Done (acts: BNS only so far; mapping data pending; save-to-case in Phase 8) |
+| B6.1 | AI chat with sourced answers only | 8 | Done (Ollama `llama3` on the laptop is slow: ~8 min per answer) |
+| B6.2 | Research library (judgments, bare acts, search, bookmarks, notes) | 7 | Done (acts: BNS only so far; mapping data pending; research saved to cases in Phase 8) |
 | B6.3 | Weekly/monthly digests | 7 | Done |
 | B6.4 | Journals/commentaries slot ("not available yet") | 7 | Done — none stored; "About the data" says headnotes/summaries are not copied (D-103) |
 

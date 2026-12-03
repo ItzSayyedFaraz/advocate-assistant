@@ -63,17 +63,28 @@ def ollama_embed(texts: list[str], cfg: AISettings | None = None) -> list[list[f
     return vectors
 
 
-def chat(messages: list[dict], cfg: AISettings | None = None, max_tokens: int = 1024) -> str:
-    """messages: [{"role": "system"|"user"|"assistant", "content": "..."}]. Returns the text."""
+def chat_full(
+    messages: list[dict], cfg: AISettings | None = None, max_tokens: int = 1024, json_mode: bool = False
+) -> tuple[str, dict]:
+    """messages: [{"role": "system"|"user"|"assistant", "content": "..."}].
+    Returns (text, usage) where usage = {"prompt_tokens", "output_tokens", "model"}."""
     cfg = cfg or AISettings.current()
     if cfg.llm_provider == AISettings.LLM.OLLAMA:
-        data = _post(
-            f"{cfg.ollama_url.rstrip('/')}/api/chat",
-            {"model": cfg.ollama_chat_model, "messages": messages, "stream": False,
-             "options": {"num_predict": max_tokens}},
-            timeout=settings.OLLAMA_TIMEOUT * 15,
-        )  # fmt: skip
+        body = {
+            "model": cfg.ollama_chat_model,
+            "messages": messages,
+            "stream": False,
+            "options": {"num_predict": max_tokens, "temperature": 0.1, "num_ctx": 4096},
+        }
+        if json_mode:
+            body["format"] = "json"
+        data = _post(f"{cfg.ollama_url.rstrip('/')}/api/chat", body, timeout=settings.AI_CHAT_TIMEOUT)
         text = (data.get("message") or {}).get("content")
+        usage = {
+            "prompt_tokens": data.get("prompt_eval_count") or 0,
+            "output_tokens": data.get("eval_count") or 0,
+            "model": f"ollama:{cfg.ollama_chat_model}",
+        }
     elif cfg.llm_provider == AISettings.LLM.SARVAM:
         key = settings.SARVAM_API_KEY
         if not key:
@@ -82,17 +93,27 @@ def chat(messages: list[dict], cfg: AISettings | None = None, max_tokens: int = 
             raise ProviderError(f"Unknown Sarvam model {cfg.sarvam_model!r}.")
         data = _post(
             SARVAM_URL,
-            {"model": cfg.sarvam_model, "messages": messages, "max_tokens": max_tokens},
+            {"model": cfg.sarvam_model, "messages": messages, "max_tokens": max_tokens, "temperature": 0.1},
             headers={"api-subscription-key": key, "Authorization": f"Bearer {key}"},
-            timeout=120,
+            timeout=min(settings.AI_CHAT_TIMEOUT, 300),
         )
         choices = data.get("choices") or [{}]
         text = (choices[0].get("message") or {}).get("content")
+        u = data.get("usage") or {}
+        usage = {
+            "prompt_tokens": u.get("prompt_tokens") or 0,
+            "output_tokens": u.get("completion_tokens") or 0,
+            "model": f"sarvam:{cfg.sarvam_model}",
+        }
     else:
         raise ProviderError("No AI chat model is switched on.")
     if not isinstance(text, str):
         raise ProviderError("The AI service returned no text.")
-    return text
+    return text, usage
+
+
+def chat(messages: list[dict], cfg: AISettings | None = None, max_tokens: int = 1024) -> str:
+    return chat_full(messages, cfg, max_tokens)[0]
 
 
 def test_connection(cfg: AISettings | None = None) -> dict:
