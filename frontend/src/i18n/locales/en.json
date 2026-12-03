@@ -25,7 +25,12 @@
     "templates": "Templates",
     "downloads": "My downloads",
     "tools": "PDF tools",
-    "dictation": "Dictation"
+    "dictation": "Dictation",
+    "findAdvocate": "Find an advocate",
+    "describe": "Describe your problem",
+    "howItWorks": "How it works",
+    "appointments": "Appointments",
+    "messages": "Messages"
   },
   "language": {
     "label": "Language",
@@ -155,7 +160,7 @@
   "home": {
     "title": "Welcome to Advocate Assistant",
     "intro": "Manage your practice: chamber, juniors and (coming next) cases, hearings and reminders.",
-    "phaseNotice": "Development build — Phase 5 (cases, tasks, reviews, documents, drafting, dictation, PDF tools). Use made-up data only.",
+    "phaseNotice": "Development build — Phase 6 (practice management, drafting, tools, client directory, appointments, chat). Use made-up data only.",
     "getStarted": "Create an account",
     "welcomeUser": "Welcome, {{name}}",
     "yourAccount": "Your account",
@@ -168,7 +173,10 @@
     "stepTeam": "Invite your juniors and staff",
     "stepTwoFactor": "Turn on two-factor login for extra security",
     "clientNote": "Finding advocates and booking appointments will be available in a later release.",
-    "juniorNoChamber": "You are not in a chamber. Ask your senior advocate to send you an invitation."
+    "juniorNoChamber": "You are not in a chamber. Ask your senior advocate to send you an invitation.",
+    "clientsTitle": "Looking for an advocate?",
+    "clientsIntro": "Find advocates by place, court, kind of case and language, and request an appointment at a time that suits you.",
+    "noFeesThroughUs": "No money passes through this platform. Fees are paid directly to the advocate. Free and paid advocates are listed equally."
   },
   "account": {
     "title": "Account settings",
@@ -238,7 +246,11 @@
     "submitVerification": "Submit for verification",
     "verificationHistory": "Submissions",
     "noVerificationYet": "Nothing submitted yet.",
-    "download": "Download"
+    "download": "Download",
+    "directorySection": "Public client directory",
+    "listMe": "List me in the client directory",
+    "listMeHint": "Your choice. Only factual details are shown (name, enrolment, experience from enrolment date, practice areas, courts, languages, city/district, consultation mode and fee). Your phone, email and address are shared with a client only after you accept their appointment. No ratings or reviews. Follow your Bar Council's rules on advertising.",
+    "listed": "Listed in the directory"
   },
   "verification": {
     "unverified": "Not yet verified",
@@ -1359,5 +1371,293 @@
     "otherSpellings": "Other spellings",
     "typed": "{{latin}} → {{word}}. Other spellings:",
     "keepEnglish": "keep “{{latin}}”"
+  },
+  "directory": {
+    "title": "Find an advocate",
+    "description": "Factual profiles only. Experience is counted from the enrolment date.",
+    "closed": "The advocate directory is not open yet. It will open after a legal review.",
+    "filters": "Filters",
+    "district": "District",
+    "practiceArea": "Kind of case",
+    "court": "Court",
+    "language": "Language",
+    "mode": "Consultation",
+    "experience": "Experience",
+    "atLeastYears_one": "At least {{count}} year",
+    "atLeastYears_other": "At least {{count}} years",
+    "available": "Free time within",
+    "withinDays_one": "{{count}} day",
+    "withinDays_other": "{{count}} days",
+    "name": "Name",
+    "verifiedOnly": "Only advocates whose enrolment the platform has verified",
+    "orderNote": "Order: advocates in your chosen district first, then a daily rotation. Paid plans never change the order.",
+    "none": "No advocate matches these filters.",
+    "found_one": "{{count}} advocate",
+    "found_other": "{{count}} advocates",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "verified": "Enrolment verified by platform",
+    "notVerified": "Not yet verified",
+    "reasonArea": "Practises {{area}}",
+    "reasonPlace": "Office in {{place}}",
+    "viewAndBook": "See profile & free times",
+    "experienceLabel": "Experience",
+    "yearsSinceEnrolment_one": "{{count}} year since enrolment",
+    "yearsSinceEnrolment_other": "{{count}} years since enrolment",
+    "practiceAreas": "Practice areas",
+    "courts": "Courts",
+    "languages": "Languages",
+    "office": "Office area",
+    "consultation": "Consultation",
+    "fee": "Fee {{fee}}",
+    "feeInfo": "Fee: {{fee}}, payable directly to the advocate. Nothing is paid through this platform.",
+    "noPayments": "Any fee is agreed and paid directly with the advocate. Nothing is paid through this platform.",
+    "contactAfterAccept": "Phone and email are shared once the advocate accepts your appointment.",
+    "backToList": "All advocates",
+    "factualNote": "Facts provided by the advocate. Experience is counted from the enrolment date.",
+    "enrolment": "Enrolment {{number}} · {{date}}"
+  },
+  "booking": {
+    "title": "Request an appointment",
+    "noSlots": "No free times in the next two weeks.",
+    "pickTime": "Pick a free time (India time).",
+    "mode": "How to meet",
+    "continue": "Continue with {{time}}",
+    "clientsOnly": "Appointments are requested from a client account.",
+    "loginToBook": "Log in to request",
+    "or": "or",
+    "signup": "create a free client account",
+    "requestTitle": "Request to {{name}}",
+    "heldFor": "This time is kept for you for {{minutes}}:{{seconds}}.",
+    "holdOver": "The time was released. Please choose again.",
+    "note": "Short note for the advocate (optional)",
+    "shareProblem": "Share a saved problem description",
+    "dontShare": "Don't share",
+    "shareNote": "Your note and anything you share go only to this advocate.",
+    "send": "Send request",
+    "chooseAnother": "Choose another time",
+    "pickAgain": "Pick a time again"
+  },
+  "describe": {
+    "title": "Describe your problem",
+    "description": "Write a few lines in your own words. We suggest the kind of advocate and place to look for.",
+    "disclaimer": "This is only to help you find an advocate. It is not legal advice.",
+    "language": "Language",
+    "yourProblem": "Your problem",
+    "placeholder": "For example: My landlord is not returning the deposit. Pune.",
+    "privacy": "Nothing is saved unless you choose “Save”. It is shared only with an advocate you choose.",
+    "suggest": "Suggest advocates",
+    "speak": "Speak instead",
+    "useText": "Use this text",
+    "suggestions": "Suggestions",
+    "suggestedAreas": "Advocates who handle: {{areas}}",
+    "noArea": "We could not tell the kind of case. Choose it below.",
+    "either": "Either",
+    "showAdvocates": "Show matching advocates",
+    "save": "Save to share with an advocate",
+    "saved": "Saved. You can attach it when you request an appointment.",
+    "loginToSave": "Log in to save this"
+  },
+  "appointments": {
+    "title": "Appointments",
+    "advocateDescription": "Requests from clients. Accept, decline or propose another time.",
+    "clientDescription": "Your appointment requests and confirmed meetings.",
+    "upcoming": "Upcoming",
+    "past": "Past & closed",
+    "noneUpcoming": "No upcoming appointments.",
+    "nonePast": "No past appointments.",
+    "with": "Appointment with {{name}}",
+    "status": {
+      "held": "Being booked",
+      "requested": "Waiting for advocate",
+      "proposed": "New time proposed",
+      "accepted": "Confirmed",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "expired": "Closed without answer"
+    },
+    "proposedFrom": "Instead of {{from}}",
+    "reason": "Reason: {{reason}}",
+    "joinVideo": "Join video consultation",
+    "videoNote": "Opens Jitsi Meet in the browser. Keep the link private.",
+    "phone": "Phone",
+    "email": "Email",
+    "office": "Office",
+    "clientEmail": "Client email: {{email}}",
+    "clientNote": "Client's note",
+    "sharedProblem": "Problem description shared by the client",
+    "accept": "Accept",
+    "propose": "Propose another time",
+    "declineReason": "Reason (optional)",
+    "decline": "Decline",
+    "newTime": "New time",
+    "sendProposal": "Send new time",
+    "agree": "Accept new time",
+    "disagree": "Decline",
+    "cancel": "Cancel appointment",
+    "cancelConfirm": "Cancel this appointment? The other person will be told."
+  },
+  "availability": {
+    "title": "Consultation hours",
+    "description": "Clients can request only these times. Booked, held and past times are hidden automatically.",
+    "weekly": "Every week",
+    "weeklyHint": "India time. Times on the same day must not overlap.",
+    "none": "No consultation hours yet.",
+    "day": "Day",
+    "from": "From",
+    "to": "To",
+    "slot": "Each appointment",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "modes": "How",
+    "add": "Add time range",
+    "daysOff": "Days off",
+    "date": "Date",
+    "note": "Note",
+    "addDayOff": "Add day off",
+    "weekdays": {
+      "0": "Monday",
+      "1": "Tuesday",
+      "2": "Wednesday",
+      "3": "Thursday",
+      "4": "Friday",
+      "5": "Saturday",
+      "6": "Sunday"
+    }
+  },
+  "chat": {
+    "title": "Messages",
+    "description": "One private conversation for each appointment.",
+    "conversations": "Conversations",
+    "none": "No conversations yet.",
+    "unread_one": "{{count}} new",
+    "unread_other": "{{count}} new",
+    "forAppointment": "Appointment {{when}}",
+    "pick": "Conversation",
+    "pickHint": "Choose a conversation.",
+    "openAppointment": "Open the appointment",
+    "conversationWith": "Conversation with {{name}}",
+    "search": "Search this conversation",
+    "empty": "No messages yet.",
+    "noMatches": "No message matches.",
+    "read": "Read",
+    "sent": "Sent",
+    "message": "Message",
+    "attach": "Attach a file (PDF, Word, JPG, PNG, up to 10 MB)",
+    "send": "Send",
+    "privacy": "Only the two of you can read this conversation.",
+    "closed": "This conversation is closed. Earlier messages are kept."
+  },
+  "clientHome": {
+    "title": "Welcome, {{name}}",
+    "description": "Your appointments, messages and files from advocates.",
+    "upcoming": "Upcoming appointments",
+    "messages": "Messages",
+    "sharedFiles": "Files from advocates",
+    "noFiles": "No files yet.",
+    "past": "Past & closed",
+    "hearingsLater": "Hearing date updates from your advocate will appear here in a later release."
+  },
+  "info": {
+    "draftNotice": "Draft text — to be reviewed by a lawyer before public launch.",
+    "how": {
+      "title": "How it works",
+      "intro": "Find an advocate, request a time, talk privately. No fees pass through us.",
+      "sections": [
+        {
+          "heading": "1. Find an advocate",
+          "body": "Filter by district, court, kind of case, language, consultation mode, years since enrolment and availability. Profiles show facts only — no ratings, reviews or “best lawyer” labels."
+        },
+        {
+          "heading": "2. Or describe your problem",
+          "body": "Write (or speak) your problem in Marathi, Hindi or English. We suggest the kind of advocate and place to look for. This is not legal advice."
+        },
+        {
+          "heading": "3. Request an appointment",
+          "body": "Pick a free time from the advocate's real calendar, add a short note, and send. The time is kept for you for a few minutes while you write. The advocate accepts, declines or proposes another time."
+        },
+        {
+          "heading": "4. Talk and meet",
+          "body": "Each appointment has a private conversation for messages and files. Online consultations get a video link. Fees, if any, are paid directly to the advocate — never through this platform."
+        },
+        {
+          "heading": "Fair listing",
+          "body": "Advocates choose whether to be listed. Order is neutral: advocates in your district first, then a daily rotation. Paying for the software never changes who you see or in what order."
+        }
+      ]
+    },
+    "help": {
+      "title": "Help",
+      "intro": "Answers to common questions.",
+      "sections": [
+        {
+          "heading": "I did not get a reply",
+          "body": "The advocate decides each request. If the time passes without an answer, the request closes by itself and the time becomes free again. You can request another advocate at any time."
+        },
+        {
+          "heading": "How do I pay?",
+          "body": "This platform takes no money for consultations. If the advocate charges a fee, you pay them directly, in the way they tell you."
+        },
+        {
+          "heading": "Who can read my messages?",
+          "body": "Only you and the advocate in that conversation. Platform staff cannot read them by default."
+        },
+        {
+          "heading": "Video consultations",
+          "body": "Online appointments get a Jitsi Meet link, which opens in the browser without installing anything. Keep the link private."
+        },
+        {
+          "heading": "Contact",
+          "body": "Write to the support address shown in your account settings. Do not send case documents by email."
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "intro": "How your information is used and protected.",
+      "sections": [
+        {
+          "heading": "What we collect",
+          "body": "Account details (name, email, password stored only as a secure hash), what you write in “describe your problem”, appointment requests, messages and files you send, and basic security logs (sign-ins, important actions)."
+        },
+        {
+          "heading": "Why",
+          "body": "Only to run the service: show advocates, book appointments, deliver messages and reminders, and keep accounts safe. We do not sell personal data or show advertising."
+        },
+        {
+          "heading": "Who sees it",
+          "body": "Your problem description and note go only to an advocate you choose to send them to. Messages are visible only to the people in the conversation. Advocates' phone numbers and email are shared with you only after they accept your appointment."
+        },
+        {
+          "heading": "Other services",
+          "body": "Dictation uses your browser's speech service. Video calls use Jitsi Meet. Emails are sent through our email provider. Each handles only what is needed for that task."
+        },
+        {
+          "heading": "Your choices",
+          "body": "You can see and correct your details, delete a saved problem description, and ask for your account to be closed. Some records may have to be kept for a period required by law."
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of use",
+      "intro": "The rules for using this platform.",
+      "sections": [
+        {
+          "heading": "What this platform is",
+          "body": "Software that helps advocates run their practice and helps people find an advocate. We are not a law firm and do not give legal advice."
+        },
+        {
+          "heading": "No fees through us",
+          "body": "We take no commission, sell no leads and never rank advocates for payment. Consultation fees are agreed and paid directly between you and the advocate."
+        },
+        {
+          "heading": "Advocates' responsibility",
+          "body": "Advocates are responsible for their profile being true and for following the rules of their Bar Council. Experience shown is calculated from the enrolment date; “verified” means the platform checked the enrolment details."
+        },
+        {
+          "heading": "Fair use",
+          "body": "Do not misuse messages, upload harmful files, or request appointments you do not intend to keep. Accounts that misuse the service can be suspended."
+        }
+      ]
+    }
   }
 }

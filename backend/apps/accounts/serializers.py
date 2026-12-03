@@ -201,9 +201,11 @@ class AdvocateProfileSerializer(serializers.ModelSerializer):
             "consultation_fee",
             "verification_status",
             "verified_at",
+            "listed_in_directory",
+            "listed_at",
             "updated_at",
         ]
-        read_only_fields = ["verification_status", "verified_at", "updated_at"]
+        read_only_fields = ["verification_status", "verified_at", "listed_at", "updated_at"]
 
     def get_years_of_experience(self, profile) -> int | None:
         return profile.years_of_experience()
@@ -225,6 +227,45 @@ class AdvocateProfileSerializer(serializers.ModelSerializer):
 
     def validate_consultation_modes(self, value):
         return list(dict.fromkeys(value))
+
+    def validate(self, attrs):
+        """Listing in the public directory needs the facts clients filter on."""
+        inst = self.instance
+
+        def current(name):
+            if name in attrs:
+                return attrs[name]
+            if inst is None:
+                return None
+            if name == "practice_areas":
+                return list(inst.practice_areas.all())
+            return getattr(inst, name)
+
+        if current("listed_in_directory"):
+            missing = [name for name in ("enrolment_date", "district", "practice_areas") if not current(name)]
+            if missing:
+                raise serializers.ValidationError(
+                    {"listed_in_directory": [f"Fill these first: {', '.join(missing)}."]},
+                    code="listing_incomplete",
+                )
+        return attrs
+
+    def _listing_time(self, profile):
+        from django.utils import timezone
+
+        if profile.listed_in_directory and profile.listed_at is None:
+            profile.listed_at = timezone.now()
+            profile.save(update_fields=["listed_at"])
+        elif not profile.listed_in_directory and profile.listed_at is not None:
+            profile.listed_at = None
+            profile.save(update_fields=["listed_at"])
+        return profile
+
+    def create(self, validated_data):
+        return self._listing_time(super().create(validated_data))
+
+    def update(self, instance, validated_data):
+        return self._listing_time(super().update(instance, validated_data))
 
 
 class VerificationRequestSerializer(serializers.ModelSerializer):

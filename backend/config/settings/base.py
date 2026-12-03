@@ -144,6 +144,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 25,
     "DEFAULT_THROTTLE_RATES": {
         "auth": "20/min",  # login, signup, reset, verification, invite lookup (per IP)
+        "triage": "60/hour",  # "describe your problem" suggestions (per IP / user)
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
@@ -152,6 +153,10 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "API for the Advocate Assistant platform.",
     "VERSION": APP_VERSION,
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "AppointmentModeEnum": "apps.appointments.models.Appointment.Mode",
+        "AppointmentStatusEnum": "apps.appointments.models.Appointment.Status",
+    },
 }
 
 # --- Email: Mailpit locally (SMTP adapter); paid provider later. -------------
@@ -171,6 +176,7 @@ CELERY_BEAT_SCHEDULE = {
     "hearing-reminders": {"task": "apps.reminders.tasks.dispatch_hearing_reminders", "schedule": 15 * 60},
     "task-reminders": {"task": "apps.tasks.tasks.dispatch_task_reminders", "schedule": 15 * 60},
     "stale-tool-jobs": {"task": "apps.utilities.tasks.fail_stale_tool_jobs", "schedule": 10 * 60},
+    "appointments": {"task": "apps.appointments.tasks.appointment_housekeeping", "schedule": 5 * 60},
 }
 
 # --- Cache (throttling, login lockout). Redis/Valkey via CACHE_URL in Docker. ---
@@ -222,6 +228,15 @@ CONVERT_TIMEOUT = env.int("CONVERT_TIMEOUT", default=180)
 # --- Feature flags ----------------------------------------------------------
 # Public client directory stays OFF until the Bar Council legal review is done (A6, Phase 6).
 FEATURE_PUBLIC_DIRECTORY = env("FEATURE_PUBLIC_DIRECTORY")
+
+# --- Client door: triage, appointments, video (Phase 6, D-084..D-090) ---------
+TRIAGE_ENGINE = env("TRIAGE_ENGINE", default="rules")  # rules | ollama (local, free)
+OLLAMA_URL = env("OLLAMA_URL", default="http://127.0.0.1:11434")
+OLLAMA_MODEL = env("OLLAMA_MODEL", default="llama3.2")
+OLLAMA_TIMEOUT = env.int("OLLAMA_TIMEOUT", default=20)
+APPOINTMENT_HOLD_MINUTES = env.int("APPOINTMENT_HOLD_MINUTES", default=10)
+APPOINTMENT_MIN_LEAD_MINUTES = env.int("APPOINTMENT_MIN_LEAD_MINUTES", default=120)
+JITSI_BASE_URL = env("JITSI_BASE_URL", default="https://meet.jit.si")
 
 # --- Logging: never log passwords, tokens or confidential case text. --------
 LOGGING = {

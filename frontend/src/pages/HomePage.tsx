@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { ErrorState, LoadingState } from "../components/ui/StateViews";
 import { useHealth, type CheckValue } from "../lib/health";
+import { useSiteConfig } from "../lib/site";
 import { cn } from "../lib/cn";
 
 const valueTone: Record<CheckValue, string> = {
@@ -40,6 +41,25 @@ function SystemStatus() {
   );
 }
 
+function ClientDoor() {
+  const { t } = useTranslation();
+  const directory = Boolean(useSiteConfig().data?.public_directory);
+  return (
+    <section aria-labelledby="clients-heading" className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+      <h2 id="clients-heading" className="text-lg font-semibold">{t("home.clientsTitle")}</h2>
+      <p className="mt-1 text-sm text-fg-muted">{t("home.clientsIntro")}</p>
+      {directory ? (
+        <p className="mt-3 flex flex-wrap gap-3">
+          <Link to="/find" className="rounded-md bg-primary px-4 py-2 font-semibold text-primary-fg hover:bg-primary-hover">{t("nav.findAdvocate")}</Link>
+          <Link to="/describe" className="rounded-md border border-border px-4 py-2 font-semibold">{t("nav.describe")}</Link>
+          <Link to="/how-it-works" className="self-center text-primary underline">{t("nav.howItWorks")}</Link>
+        </p>
+      ) : <p className="mt-3 text-sm">{t("directory.closed")}</p>}
+      <p className="mt-3 text-xs text-fg-muted">{t("home.noFeesThroughUs")}</p>
+    </section>
+  );
+}
+
 export function HomePage() {
   const { t } = useTranslation();
   return (
@@ -55,6 +75,7 @@ export function HomePage() {
           <Link to="/login" className="self-center text-primary underline">{t("nav.login")}</Link>
         </p>
       </section>
+      <ClientDoor />
       <section
         aria-labelledby="status-heading"
         className="max-w-lg rounded-[var(--radius-card)] border border-border bg-surface p-5"

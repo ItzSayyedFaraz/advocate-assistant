@@ -13,6 +13,7 @@ import { errorMessage } from "../../lib/errors";
 import { firstOfMonthInIndia, formatDate, formatINR, todayInIndia } from "../../lib/format";
 import { localName, useCourts } from "../../lib/reference";
 import type { Dashboard, HearingRow, Member } from "../../lib/types";
+import { ClientDashboard } from "../client/ClientDashboard";
 import { AppHomePage } from "../home/AppHomePage";
 
 function Stat({ label, value, to }: { label: string; value: string | number; to?: string }) {
@@ -64,6 +65,7 @@ export function DashboardPage() {
   const types = useCaseTypes();
   const members = useQuery({ queryKey: ["chamber", "members"], queryFn: () => api.get<Member[]>("/chambers/current/members/"), enabled: active && isOwner(me) });
   if (!me) return null;
+  if (me?.account_type === "client") return <ClientDashboard />;
   if (!active) return <AppHomePage />;
 
   return (

@@ -21,7 +21,7 @@ const statusTone: Record<VerificationStatus, "info" | "success" | "warning" | "d
   unverified: "info", pending: "warning", verified: "success", rejected: "danger",
 };
 
-type FormValues = Omit<AdvocateProfile, "full_name" | "years_of_experience" | "verification_status" | "verified_at" | "updated_at" | "enrolment_date" | "consultation_fee"> & {
+type FormValues = Omit<AdvocateProfile, "full_name" | "years_of_experience" | "verification_status" | "verified_at" | "updated_at" | "enrolment_date" | "consultation_fee" | "listed_at"> & {
   enrolment_date: string;
   consultation_fee: string;
 };
@@ -37,6 +37,7 @@ function toForm(p: AdvocateProfile): FormValues {
     courts: p.courts, other_courts: p.other_courts, languages: p.languages, office_address: p.office_address,
     city: p.city, district: p.district, state: p.state, pincode: p.pincode, contact_phone: p.contact_phone,
     contact_email: p.contact_email, consultation_modes: p.consultation_modes, consultation_fee: p.consultation_fee ?? "",
+    listed_in_directory: p.listed_in_directory,
   };
 }
 
@@ -130,6 +131,16 @@ function ProfileForm({ profile }: { profile: AdvocateProfile }) {
             hint={profile.consultation_fee ? `${formatINR(Number(profile.consultation_fee))} — ${t("advocate.feeNote")}` : t("advocate.feeNote")}
             {...register("consultation_fee")} />
         </div>
+      </Card>
+
+      <Card title={t("advocate.directorySection")}>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" aria-describedby="list-me-hint" {...register("listed_in_directory")} />
+          <strong>{t("advocate.listMe")}</strong>
+        </label>
+        <p id="list-me-hint" className="mt-1 text-sm text-fg-muted">{t("advocate.listMeHint")}</p>
+        {err("listed_in_directory") ? <p className="mt-2 text-sm text-danger">{err("listed_in_directory")}</p> : null}
+        {profile.listed_in_directory ? <p className="mt-2 text-sm"><Badge tone="success">{t("advocate.listed")}</Badge></p> : null}
       </Card>
 
       {save.error ? <Alert tone="danger">{errorMessage(t, save.error)}</Alert> : null}

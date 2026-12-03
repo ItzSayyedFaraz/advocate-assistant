@@ -155,6 +155,9 @@ class AdvocateProfile(TimeStampedModel):
         max_length=20, choices=VerificationStatus.choices, default=VerificationStatus.UNVERIFIED
     )
     verified_at = models.DateTimeField(null=True, blank=True)
+    # Public client directory is opt-in (owner decision D-084): off until the advocate chooses.
+    listed_in_directory = models.BooleanField(default=False)
+    listed_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"Advocate profile of {self.user.email}"

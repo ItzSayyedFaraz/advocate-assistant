@@ -482,6 +482,20 @@ class SignedFileView(APIView):
                 obj=item,
                 kind="download",
             )
+        if data.get("k") == "chat":
+            from apps.chat.views import participant_can_read
+
+            message = participant_can_read(request.user, data["id"])
+            return _send(
+                request,
+                key=message.attachment_key,
+                mime=message.attachment_mime,
+                filename=message.attachment_name,
+                disposition=disposition,
+                chamber=None,
+                obj=message.thread,
+                kind="chat",
+            )
         if data.get("k") == "tool":
             from apps.utilities.models import ToolJob
 

@@ -15,7 +15,7 @@ EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
 EMAIL_FILE_PATH = BASE_DIR / ".e2e_emails"  # noqa: F405
 PRIVATE_MEDIA_ROOT = BASE_DIR / ".e2e_private_media"  # noqa: F405
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
-REST_FRAMEWORK = {**REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": {"auth": "1000/min"}}  # noqa: F405
+REST_FRAMEWORK = {**REST_FRAMEWORK, "DEFAULT_THROTTLE_RATES": {"auth": "1000/min", "triage": "1000/min"}}  # noqa: F405
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # SQLite: wait for a busy database instead of failing ("database is locked") when two
@@ -24,3 +24,6 @@ DATABASES["default"].setdefault("OPTIONS", {}).update({"timeout": 20, "transacti
 
 # PDF tools run in a background thread (no Celery broker in e2e runs).
 TOOL_JOB_RUNNER = "thread"
+
+# The client door is tested end to end (it stays off by default everywhere else).
+FEATURE_PUBLIC_DIRECTORY = True

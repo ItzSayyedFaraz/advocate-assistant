@@ -105,12 +105,27 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 
 **Machine notes:** Tesseract 5.5 (with `eng`, `hin`, `mar`) is installed here at `C:\Program Files\Tesseract-OCR` and is found automatically. LibreOffice is **not** installed, so Word ↔ PDF uses the built-in converter (D-079). The frontend `node_modules` had unreadable/missing files (disk errors: "File exists" on directories) and was reinstalled with `npm ci`; the damaged copy was moved to `node_modules.broken-frontend` (safe to delete). Two folders inside `backend/.venv` show the same error (moto data, not used at runtime).
 
+## Phase 6 — Client directory, problem description, appointments, chat
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P6.1 | Public pages: home, find advocate, describe problem, how it works, help, privacy, terms (drafts marked "to be reviewed by lawyer") | Done | D-092 |
+| P6.2 | Directory with filters (district, court, practice area, language, mode, experience from enrolment date, verified, available within N days); opt-in listing; factual profiles only | Done | D-084, D-085 |
+| P6.3 | Neutral order + test that payment/plan-like fields never change it | Done | D-088 (extend when Phase 10 adds plans) |
+| P6.4 | Describe your problem → practice areas/district + follow-up questions + disclaimer (rules; optional Ollama adapter with fallback); dictation reused | Done | D-089 |
+| P6.5 | Availability settings; hold → request → accept / decline / propose; no double booking (DB constraint + test); reminders; Jitsi link | Done | D-086, D-087, D-090 |
+| P6.6 | Chat per appointment: messages, attachments, read status, search | Done | D-090 |
+| P6.7 | Client dashboard | Done (hearing updates deferred) | D-091 |
+| P6.8 | Feature flag (off by default) for the whole directory | Done | `FEATURE_PUBLIC_DIRECTORY` |
+
+**Phase 6 checks (03-12-2026):** backend 291 passed (93% coverage, SQLite settings), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older enum-name warnings); frontend 65 Vitest, typecheck, lint (0 warnings), build clean; Playwright e2e 10/10 passed.
+
 ## Part B features
 
 ### B1 Roles
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| B1.1 | Client role | 1 | Account type done (client features: Phase 6) |
+| B1.1 | Client role | 1, 6 | Done (directory, appointments, chat, dashboard) |
 | B1.2 | Advocate (chamber owner) role | 1 | Done (Phase 1 scope) |
 | B1.3 | Junior advocate role (assigned-only, cannot self-approve) | 1, 3 | Role + permissions done; assignment & approvals in Phase 3 |
 | B1.4 | Staff role (explicit permissions) | 1 | Done (flags enforced per module as built) |
@@ -120,11 +135,11 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 ### B2 Client side
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| B2.1 | Find an advocate (filters incl. experience from enrolment date, neutral order) | 6 | Not started |
-| B2.2 | Describe your problem (text/speech, follow-ups, suggestions, disclaimer) | 6 | Not started |
-| B2.3 | Request appointment (real slots, hold, accept/decline/propose, fee info only) | 6 | Not started |
-| B2.4 | Chat per appointment/matter (+ Jitsi link) | 6 | Not started |
-| B2.5 | Client dashboard | 6 | Not started |
+| B2.1 | Find an advocate (filters incl. experience from enrolment date, neutral order) | 6 | Done (behind feature flag) |
+| B2.2 | Describe your problem (text/speech, follow-ups, suggestions, disclaimer) | 6 | Done (behind feature flag) |
+| B2.3 | Request appointment (real slots, hold, accept/decline/propose, fee info only) | 6 | Done (behind feature flag) |
+| B2.4 | Chat per appointment/matter (+ Jitsi link) | 6 | Done per appointment (behind feature flag); per-matter threads later |
+| B2.5 | Client dashboard | 6 | Done (behind feature flag); hearing updates deferred (D-091) |
 
 ### B3 Advocate personal assistant
 | ID | Feature | Phase | Status |

@@ -44,3 +44,20 @@ export function todayInIndia(now: Date = new Date()): string {
 export function firstOfMonthInIndia(now: Date = new Date()): string {
   return `${todayInIndia(now).slice(0, 8)}01`;
 }
+
+const INDIA_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** "17:30" in India time. */
+export function timeInIndia(iso: string): string {
+  return INDIA_TIME.format(new Date(iso));
+}
+
+/** India calendar date (YYYY-MM-DD) of an instant. */
+export function dateInIndia(iso: string): string {
+  return INDIA_DATE.format(new Date(iso));
+}
+
+/** "08-12-2026 17:30" (India time). */
+export function formatDateTime(iso: string): string {
+  return `${formatDate(dateInIndia(iso))} ${timeInIndia(iso)}`;
+}

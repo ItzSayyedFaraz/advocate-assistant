@@ -108,6 +108,8 @@ export interface AdvocateProfile {
   consultation_fee: string | null;
   verification_status: VerificationStatus;
   verified_at: string | null;
+  listed_in_directory: boolean;
+  listed_at: string | null;
   updated_at: string;
 }
 
@@ -616,4 +618,86 @@ export interface ToolCapabilities {
   ocr: { available: boolean; languages: string[]; engine: string };
   word_conversion: "libreoffice" | "builtin";
   limits: { max_file_mb: number; max_files: number; max_pages: number; ocr_max_pages: number };
+}
+
+// --- Phase 6: client door ---
+export interface NamedRef { code: string; name_en: string; name_mr: string }
+export interface PublicAdvocate {
+  public_id: string;
+  full_name: string;
+  enrolment_number: string;
+  enrolment_date: string;
+  years_of_experience: number | null;
+  verified: boolean;
+  state_bar_council: string;
+  bar_association: string;
+  qualifications: string;
+  practice_areas: NamedRef[];
+  courts: NamedRef[];
+  other_courts: string;
+  languages: string[];
+  city: string;
+  district: string;
+  state: string;
+  consultation_modes: string[];
+  consultation_fee: string | null;
+  fee_note?: string;
+}
+export interface DirectoryPage { count: number; page: number; page_size: number; results: PublicAdvocate[]; order_note: string }
+export interface Slot { start: string; end: string; modes: string[] }
+export interface TriageResult {
+  practice_areas: string[];
+  district: string;
+  follow_up: { key: string; question: string; kind: "district" | "date" | "practice_area" | "mode" }[];
+  disclaimer: string;
+  source: string;
+}
+export interface ProblemInfo { public_id: string; text: string; language: string; suggested_practice_areas: string[]; district: string; answers: Record<string, string>; source: string; created_at: string; disclaimer?: string }
+export type AppointmentStatus = "held" | "requested" | "proposed" | "accepted" | "declined" | "cancelled" | "expired";
+export interface AppointmentInfo {
+  public_id: string;
+  advocate: { public_id: string; full_name: string; city?: string; district?: string; phone?: string; email?: string; office_address?: string };
+  client: { public_id: string; full_name: string; email?: string };
+  my_role: "advocate" | "client";
+  start: string;
+  end: string;
+  mode: "online" | "in_person";
+  status: AppointmentStatus;
+  hold_expires_at: string | null;
+  original_start: string | null;
+  proposed_by_advocate_note: string;
+  decline_reason: string;
+  fee_display: string | null;
+  thread: string | null;
+  created_at: string;
+  note?: string;
+  problem?: { text: string; language: string; practice_areas: string[]; district: string; answers: Record<string, string> } | null;
+  meeting_url?: string;
+}
+export interface AvailabilityRuleInfo { weekday: number; start_time: string; end_time: string; slot_minutes: number; modes: string[] }
+export interface AvailabilityInfo { rules: AvailabilityRuleInfo[]; days_off: { date: string; note: string }[] }
+export interface ThreadInfo {
+  public_id: string;
+  appointment: { public_id: string; start: string; status: AppointmentStatus };
+  other: { public_id: string; full_name: string };
+  unread: number;
+  last_message_at: string | null;
+  last_message: string;
+  can_write: boolean;
+}
+export interface ChatMessage {
+  public_id: string;
+  sender: { public_id: string; full_name: string };
+  mine: boolean;
+  body: string;
+  attachment: { name: string; mime: string; size: number } | null;
+  created_at: string;
+  read: boolean;
+}
+export interface ClientDashboardData {
+  upcoming: AppointmentInfo[];
+  past: AppointmentInfo[];
+  unread_messages: number;
+  threads: ThreadInfo[];
+  shared_files: { message: string; name: string; mime: string; size: number; from: string; created_at: string }[];
 }

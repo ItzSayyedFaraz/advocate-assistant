@@ -5,6 +5,7 @@ import { useUnreadCount } from "../../features/notifications/notifications";
 import { dismissApprovalNotice, usePendingApprovalNotice } from "../../lib/approvals";
 import { hasPermission, isOwner, useLogout, useMe } from "../../lib/auth";
 import { cn } from "../../lib/cn";
+import { useSiteConfig } from "../../lib/site";
 import { Button } from "../ui/Button";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
@@ -18,10 +19,20 @@ export function AppLayout() {
   const navigate = useNavigate();
 
   const active = me?.membership?.status === "active";
+  const directory = Boolean(useSiteConfig().data?.public_directory);
   const unread = useUnreadCount(Boolean(me)).data?.unread ?? 0;
   const links: { to: string; label: string; end?: boolean }[] = me
     ? [
         { to: "/app", label: t("nav.dashboard"), end: true },
+        ...(me.account_type === "client" ? [
+          ...(directory ? [{ to: "/find", label: t("nav.findAdvocate") }, { to: "/describe", label: t("nav.describe") }] : []),
+          { to: "/app/appointments", label: t("nav.appointments") },
+          { to: "/app/messages", label: t("nav.messages") },
+        ] : []),
+        ...(me.account_type === "advocate" || me.account_type === "junior" ? [
+          { to: "/app/appointments", label: t("nav.appointments") },
+          { to: "/app/messages", label: t("nav.messages") },
+        ] : []),
         ...(active ? [
           { to: "/app/cases", label: t("nav.cases") },
           { to: "/app/tasks", label: t("nav.tasks") },
@@ -41,6 +52,8 @@ export function AppLayout() {
       ]
     : [
         { to: "/", label: t("nav.home"), end: true },
+        ...(directory ? [{ to: "/find", label: t("nav.findAdvocate") }, { to: "/describe", label: t("nav.describe") }] : []),
+        { to: "/how-it-works", label: t("nav.howItWorks") },
         { to: "/login", label: t("nav.login") },
         { to: "/signup", label: t("nav.signup") },
       ];
@@ -89,7 +102,15 @@ export function AppLayout() {
         <Outlet />
       </main>
       <footer className="border-t border-border bg-surface">
-        <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-fg-muted">{t("footer.disclaimer")}</p>
+        <div className="mx-auto max-w-6xl space-y-2 px-4 py-4 text-xs text-fg-muted">
+          <p className="flex flex-wrap gap-4">
+            <Link className="underline" to="/how-it-works">{t("info.how.title")}</Link>
+            <Link className="underline" to="/help">{t("info.help.title")}</Link>
+            <Link className="underline" to="/privacy">{t("info.privacy.title")}</Link>
+            <Link className="underline" to="/terms">{t("info.terms.title")}</Link>
+          </p>
+          <p>{t("footer.disclaimer")}</p>
+        </div>
       </footer>
     </div>
   );

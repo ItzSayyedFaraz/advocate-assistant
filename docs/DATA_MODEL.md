@@ -172,6 +172,13 @@ Dictation stores **no audio** by default; only resulting text goes into a draft.
 | chat.ThreadParticipant | thread, user, last_read_at | |
 | chat.Message | thread, sender, body (tsvector), attachments (FK DocumentVersion), created_at, edited_at | |
 
+**As built (Phase 6):**
+- `accounts.AdvocateProfile` + `listed_in_directory`, `listed_at` (opt-in). No directory table; no RotationSeed table (the rotation is computed from the date).
+- `directory.ProblemDescription`: client, text, language, suggested_practice_areas, district, answers, source. Shared through `appointments.Appointment.problem` only (no M2M).
+- `appointments.AvailabilityRule` (CHECKs: weekday 0–6, end > start, slot 15–180), `AvailabilityException` (unique advocate+date). No separate SlotHold table: a hold is an Appointment with status `held` and `hold_expires_at`.
+- `appointments.Appointment`: statuses held/requested/proposed/accepted/declined/cancelled/expired; `original_start`, `meeting_url`, `fee_display` (info only), `problem`. Constraints: unique (advocate, start) for active statuses, end > start, advocate ≠ client; Postgres exclusion on overlapping ranges.
+- `chat.Thread` (one per appointment), `chat.Participant` (last_read_at), `chat.Message` (body or attachment, CHECK not both empty; never edited).
+
 ## 7. Research library (Phase 7)
 
 ```mermaid

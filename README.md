@@ -3,7 +3,7 @@
 Practice-management platform for Indian advocates (Marathi-first), with a free client door.
 Everything in development runs **free on your laptop** — see [PROMPT.md](PROMPT.md) and [WORKFLOW.md](WORKFLOW.md).
 
-Current phase: **5 — dictation, Marathi phonetic typing, PDF tools, OCR**. See [docs/STATUS.md](docs/STATUS.md).
+Current phase: **6 — client directory (feature-flagged), problem description, appointments, chat**. See [docs/STATUS.md](docs/STATUS.md).
 
 ## One-command setup (Docker)
 

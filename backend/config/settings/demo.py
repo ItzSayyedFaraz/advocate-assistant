@@ -21,3 +21,6 @@ TOOL_JOB_RUNNER = "thread"  # PDF tools run in the background so the progress ba
 # SQLite: wait for a busy database instead of failing ("database is locked") when two
 # browsers write at the same time, and take the write lock at the start of each transaction.
 DATABASES["default"].setdefault("OPTIONS", {}).update({"timeout": 20, "transaction_mode": "IMMEDIATE"})  # noqa: F405
+
+# Local demo only: show the client directory (off by default until the legal review, D-084).
+FEATURE_PUBLIC_DIRECTORY = env.bool("FEATURE_PUBLIC_DIRECTORY", default=True)  # noqa: F405
