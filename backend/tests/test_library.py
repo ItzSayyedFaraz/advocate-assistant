@@ -398,6 +398,13 @@ def test_judgment_search_modes_and_filters(api, fake_bucket):
     # case name, citation, judge, dates, court level
     assert api.get("/api/v1/library/search/", {"case_name": "asha demo"}).json()["count"] == 1
     assert api.get("/api/v1/library/search/", {"citation": "2023INSC900"}).json()["count"] == 1
+    j = Judgment.objects.get(neutral_citation="2023INSC900")
+    j.neutral_citation = "2023 INSC 900"  # as the source prints it
+    j.save()
+    for typed in ("2023INSC900", "2023 INSC 900", "2023 INSC900"):
+        assert api.get("/api/v1/library/search/", {"citation": typed}).json()["count"] == 1, typed
+    # both synthetic judgments carry the reported citation "[2023] 1 S.C.R. 1"
+    assert api.get("/api/v1/library/search/", {"citation": "[2023]1 S.C.R.1"}).json()["count"] == 2
     assert api.get("/api/v1/library/search/", {"judge": "justice three"}).json()["count"] == 1
     assert api.get("/api/v1/library/search/", {"from": "2023-08-01"}).json()["count"] == 1
     assert api.get("/api/v1/library/search/", {"court_level": "high"}).json()["count"] == 0

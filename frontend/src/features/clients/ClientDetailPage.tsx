@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -38,10 +38,17 @@ function EntryForm({ kind, clientId, cases, onDone }: {
     case: z.string(),
   });
   type Values = z.infer<typeof schema>;
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<Values>({
+  const { register, handleSubmit, setError, setValue, getFieldState, getValues, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { date: today(), amount: "", mode: "upi", reference: "", note: "", case: cases[0]?.public_id ?? "" },
   });
+  // The client's cases may arrive after the form opens: pre-select the first one then too,
+  // unless the user already chose ("No case" included). Otherwise the entry would silently
+  // be saved without a case and be missing from case and dashboard totals.
+  const firstCase = cases[0]?.public_id ?? "";
+  useEffect(() => {
+    if (firstCase && !getValues("case") && !getFieldState("case").isDirty) setValue("case", firstCase);
+  }, [firstCase, getValues, getFieldState, setValue]);
   const save = useMutation({
     mutationFn: (v: Values) => api.post(`/clients/${clientId}/${kind === "payment" ? "payments" : "expenses"}/`, {
       date: v.date, amount: v.amount, note: v.note, case: v.case || null,
@@ -103,6 +110,7 @@ function LedgerSection({ client }: { client: ClientRecord }) {
   const refresh = () => {
     setForm(null);
     void qc.invalidateQueries({ queryKey: ["ledger", client.public_id] });
+    qc.removeQueries({ queryKey: ["dashboard"] }); // never show old fee totals on the dashboard
   };
   const canRecord = hasPermission(me, "fees.record");
   const owner = isOwner(me);

@@ -133,7 +133,11 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 | P7.7 | Weekly/monthly digest job | Done | D-102 |
 | P7.8 | Indian Kanoon adapter (optional) | Not done (optional, paid) | D-103 |
 
-**Phase 7 checks (03-12-2026):** backend 310 passed (92% coverage) (SQLite settings), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 70 Vitest, typecheck, lint, build clean; Playwright e2e 11/11 passed.
+**Phase 7 checks (03-12-2026):** backend 310 passed (92% coverage, SQLite settings), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 70 Vitest (twice in a row), typecheck, lint, build clean; Playwright e2e 11/11 passed.
+
+**Laptop sample imported (demo database):** 600 Supreme Court judgments (2023) + 1,500 Bombay High Court judgments (Aurangabad bench, 2024) = 2,100 judgments, 32,924 numbered paragraphs, all with embeddings, 0 failed, 0 scanned; BNS 358/358 sections. Search times on this data: keyword 0.2–0.7 s, citation 0.01 s, similar-meaning 1.4 s.
+
+**Fixed while testing Phase 7:** the Phase 2 payment/expense form could save an entry with no case when the client's case list arrived after the form opened (then missing from dashboard totals) — it now pre-selects the case once the list arrives; the dashboard cache is dropped after fee/case changes so old totals are never shown.
 
 ## Part B features
 

@@ -137,6 +137,7 @@ function CaseForm({ existing }: { existing?: CaseDetail }) {
     onSuccess: (saved) => {
       void qc.invalidateQueries({ queryKey: ["cases"] });
       void qc.invalidateQueries({ queryKey: ["case", saved.public_id] });
+      qc.removeQueries({ queryKey: ["dashboard"] }); // counts and fee totals change
       void navigate(`/app/cases/${saved.public_id}`);
     },
   });

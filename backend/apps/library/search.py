@@ -14,6 +14,7 @@ import numpy as np
 from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.db import connection
 from django.db.models import Case, Q, QuerySet, Value, When
+from django.db.models.functions import Replace
 
 from . import embeddings
 from .models import Judgment, JudgmentParagraph, Section
@@ -117,9 +118,12 @@ def filter_judgments(params) -> QuerySet:
     if v := params.get("case_name"):
         qs = qs.filter(Q(case_name__icontains=v) | Q(case_number__icontains=v))
     if v := params.get("citation"):
-        qs = qs.filter(
-            Q(neutral_citation__icontains=v) | Q(reported_citation__icontains=v) | Q(cnr__iexact=v)
-        )
+        # "2023INSC600", "2023 INSC 600" and "[2023] 10 S.C.R. 1001" all match, spaces ignored
+        compact = "".join(v.split())
+        qs = qs.annotate(
+            _nc=Replace("neutral_citation", Value(" "), Value("")),
+            _rc=Replace("reported_citation", Value(" "), Value("")),
+        ).filter(Q(_nc__icontains=compact) | Q(_rc__icontains=compact) | Q(cnr__iexact=compact))
     if v := params.get("from"):
         qs = qs.filter(decision_date__gte=v)
     if v := params.get("to"):
@@ -161,7 +165,14 @@ def search_judgments(params, page: int = 1) -> tuple[list[Hit], int]:
     by_meta = judgments.filter(
         *[Q(search_text__icontains=w.lower()) for w in (terms(q) if mode != "phrase" else [q])]
     )
-    ids = judgments.filter(Q(pk__in=matching.values("judgment_id")) | Q(pk__in=by_meta.values("pk")))
+    if _pg():
+        ids = judgments.filter(Q(pk__in=matching.values("judgment_id")) | Q(pk__in=by_meta.values("pk")))
+    else:
+        # SQLite plans "pk IN (subquery) OR pk IN (subquery)" badly (a scan per row); collect ids once.
+        found = set(matching.values_list("judgment_id", flat=True)) | set(
+            by_meta.values_list("pk", flat=True)
+        )
+        ids = judgments.filter(pk__in=found)
     total = ids.count()
     page_objs = list(ids.order_by("-decision_date", "-pk")[(page - 1) * PAGE_SIZE : page * PAGE_SIZE])
     first: dict[int, JudgmentParagraph] = {}
