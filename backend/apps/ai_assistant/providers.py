@@ -38,6 +38,12 @@ ANTHROPIC_FALLBACK_MODELS = ("claude-opus-5-5", "claude-opus-5", "claude-sonnet-
 ANTHROPIC_MIN_OUTPUT = 16000  # current Claude models think before answering; room for both
 
 
+def is_ollama_cloud_model(name: str) -> bool:
+    """Ollama forwards models tagged "cloud" (name:cloud, name:120b-cloud) to its online service."""
+    tag = (name or "").lower().rpartition(":")[2]
+    return tag == "cloud" or tag.endswith("-cloud")
+
+
 class ProviderError(Exception):
     """A provider could not be reached or refused the request (message is safe to show)."""
 
@@ -134,7 +140,8 @@ class OllamaChat(ChatProvider):
     key = AISettings.LLM.OLLAMA
 
     def external(self, cfg):
-        return not is_local_url(cfg.ollama_url)
+        # Ollama "cloud" models (e.g. gpt-oss:120b-cloud) are run by ollama.com, not this computer
+        return not is_local_url(cfg.ollama_url) or is_ollama_cloud_model(cfg.ollama_chat_model)
 
     def model_name(self, cfg):
         return cfg.ollama_chat_model

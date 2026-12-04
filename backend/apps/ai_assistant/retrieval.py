@@ -591,6 +591,21 @@ def names_a_heading(focus_terms: list[str]) -> bool:
     return False
 
 
+def heading_words_only(terms: list[str]) -> list[str]:
+    """For sections, when the text names an offence a section heading covers ("murdered" ->
+    "Murder"): match on the words that occur in section headings ("murder", "punishment") and leave
+    out the rest - people's names, places, objects ("Ramesh", "knife") - which would otherwise
+    decide the match instead of the offence. Text that names no heading keeps every word, so a
+    question about something the Acts do not cover (GST, visas) still finds nothing."""
+    headings = [h.lower() for h in Section.objects.values_list("heading", flat=True) if h]
+    # "names an offence": a word that is a whole one-word heading ("Murder", "Theft", "Cheating")
+    single = [h.strip(" .") for h in headings if WORD.fullmatch(h.strip(" ."))]
+    if not any(pattern(w).fullmatch(h) for w in terms for h in single):
+        return terms
+    kept = [w for w in terms if DEVANAGARI.search(w) or any(pattern(w).search(h) for h in headings)]
+    return kept or terms
+
+
 def _searched(find, query: str, terms: list[str], focus: str, focus_terms: list[str], k: int):
     """Sections for a question typed apart from the facts: search the question on its own as well
     as together with the facts and take turns, so a long account of the facts cannot drown out a
@@ -606,10 +621,11 @@ def retrieve(query: str, *, focus: str = "", case_versions=(), incident_date=Non
              max_case: int = 3) -> Retrieval:  # fmt: skip
     """query: everything the advocate typed; focus: the question alone (if typed apart from facts)."""
     terms = query_terms(query)
-    section_terms = query_terms(query, for_sections=True)
+    section_terms = heading_words_only(query_terms(query, for_sections=True))
     focus_terms = query_terms(focus, for_sections=True) if focus and focus.strip() != query.strip() else []
     if not names_a_heading(focus_terms):
         focus_terms = []
+    focus_terms = heading_words_only(focus_terms)
     refs = section_refs(query)
     named, notes = explicit_sections(refs)
     found = named + [

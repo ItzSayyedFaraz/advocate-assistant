@@ -242,6 +242,16 @@ def test_a_long_account_of_facts_does_not_drown_out_the_question(world, library)
     assert msg["notes"] == [{"code": "no_source"}]
 
 
+def test_names_and_objects_in_the_facts_do_not_hide_the_offence(world, library):
+    msg = ask(
+        world["owner_a"], facts="Ramesh murdered suresh with a knife.what could be the possible punishment?"
+    )
+    numbers = {s["number"] for c in msg.json()["messages"][0]["parts"]["sections"] for s in c["sources"]}
+    assert "103" in numbers
+    # text that names no offence keeps every word: nothing found for an unrelated question
+    assert retrieval.heading_words_only(["gst", "rate", "mobile"]) == ["gst", "rate", "mobile"]
+
+
 def test_marathi_question_finds_english_sections(world, library):
     msg = ask(world["owner_a"], facts="माझ्या अशिलाच्या घरात चोरी झाली", language="mr").json()["messages"][0]
     assert msg["parts"]["sections"][0]["sources"][0]["number"] == "303"

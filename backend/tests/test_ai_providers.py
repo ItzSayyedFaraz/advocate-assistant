@@ -248,3 +248,8 @@ def test_advocates_are_told_when_text_leaves_the_server(settings):
     for provider, external in [("ollama", False), ("sarvam", True), ("anthropic", True), ("bedrock", True)]:
         cfg.llm_provider = provider
         assert providers.is_external(cfg) is external, provider
+    # an Ollama "cloud" model looks local but is run by ollama.com
+    cfg.llm_provider, cfg.ollama_chat_model = "ollama", "gpt-oss:120b-cloud"
+    assert providers.is_external(cfg) is True
+    cfg.ollama_chat_model = "llama3.2:3b"
+    assert providers.is_external(cfg) is False

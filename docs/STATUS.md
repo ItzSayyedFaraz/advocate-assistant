@@ -166,6 +166,8 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 - Library sources only, 40 tuned questions: correct 89% (normal 30/33, "no source" 3/4, Marathi/Hindi 3/3); injection tests: nothing forbidden shown.
 - **Held-out 13 questions (not used for tuning): correct 69%** (8/11 normal, 1/2 "no source"). This is the more realistic figure for the offline engine; `bge-m3` should do better but re-embedding takes ~34 h on this laptop.
 - **Wording (D-119, 04-12-2026)**: 7 everyday-wording cases added (facts and question typed apart, "under the new criminal law", plain words). Retrieval-only, 60 questions: correct 47 -> 50; wording 2/7 -> 4/7; "no source" unchanged at 5/8; held-out unchanged at 9/13.
+- **Names (D-121, 04-12-2026)**: people's names and objects in the facts no longer hide the offence for section search. Retrieval-only, 60 questions: correct 51 (47 before D-119); "no source" 5/8 unchanged; held-out 9/13 unchanged. Still missed: dacoity, hurt, attempt to murder, abetment of suicide, negligent death, builder fraud, threats, and 2 off-topic questions (US visa, Delaware) where judgments match on everyday words.
+- **Planned (D-120)**: answers improve from advocates' feedback through an admin-reviewed loop (no automatic model training on client material). Waiting for the owner's decision on cross-chamber use of feedback signals.
 - With the AI model: `llama3` needs 5.1 GiB free memory and this laptop has ~3.9 GiB free, so the demo uses **`llama3.2:3b`** (2 GB, Ollama, `num_ctx` 4096). Full AI run on 04-12-2026 (`manage.py ai_eval --mode ai`):
 
   | Set | Questions | Correct | Normal | No source | Marathi/Hindi | Retrieval hit | Legal statements | Unsupported (removed or flagged) | Avg time |
