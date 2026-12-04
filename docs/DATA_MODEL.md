@@ -241,15 +241,21 @@ Chamber permission `ai.use` added to the catalogue (JSON flags; no migration).
 
 | Table | Key fields | Notes |
 |---|---|---|
-| forum.Topic | name_en/mr, slug | |
-| forum.Headline | title, own_summary, source_url, source_name, published_at, added_by | Never stores article body. |
-| forum.Discussion | author, topic, title, body, court, tags, headline/judgment link, pinned_until, pin_scope (own/site) | Own-pin limit: 1 active, 48 h (checked server-side). |
-| forum.DiscussionEdit | discussion, previous_body, edited_at | Edit history. |
-| forum.Comment | discussion, parent, author, body, edit history | Threaded. |
-| forum.Stance | discussion, author, position (agree/disagree), **reason (required, min length)** | Unique (discussion, author). |
-| forum.Poll / PollOption / PollVote | | |
-| forum.Follow / ForumBookmark | user, target | |
-| forum.Report / ModerationAction / Appeal | target, reporter, reason; moderator, action, reason; appeal text, outcome | |
+| forum.ForumSettings | read_access (advocates/verified), own_pin_hours (48), own_pin_limit (1), site_pin_max_days (30) | Single row; admin-editable. |
+| forum.Topic | slug, name_en/mr, order, active | 12 seeded (migration 0002). |
+| forum.HeadlineFeed | name, url (https, public address), enabled, last_fetched_at, last_error | RSS/Atom; refreshed every 3 h. |
+| forum.Headline | title, source_name, source_url (unique), summary (own words), published_at, feed, added_by, hidden | Never stores article body. |
+| forum.Discussion | public_id, author, topic, title, body, court, tags, headline/judgment link, status (visible/removed/deleted), removed_reason, pin_scope (own/site), pinned_until, pinned_by, edited_at, last_activity_at | Own-pin limit checked server-side. |
+| forum.DiscussionEdit / CommentEdit | editor, previous_title/previous_body, created_at | Edit history. |
+| forum.Attachment | discussion, uploaded_by, storage_key (private storage), name, mime, size | ≤ 3 per discussion, 10 MB. |
+| forum.Comment | discussion, parent, depth (≤ 4), author, body, status | Threaded. |
+| forum.Stance | discussion, author, position (agree/disagree), **reason (≥ 20 chars)**, status | Unique (discussion, author). |
+| forum.Poll / PollOption / PollVote | question, closes_at; text, order; option, voter | Unique (poll, voter). |
+| forum.Follow | user, kind (topic/advocate/discussion), target | Conditional unique per kind. |
+| forum.Bookmark | user, discussion | Private. |
+| forum.Report | reporter, target_type + discussion/comment/stance, category, details, state (open/actioned/dismissed), handled_by/at | One per reporter per target. |
+| forum.ModerationAction | moderator, action (remove/restore/warn/dismiss/pin/unpin), target, target_user, reason | Reason required; author told. |
+| forum.Appeal | action (one-to-one), appellant, text, state (pending/upheld/reversed), decided_by, decision_reason, decided_at | Within 30 days; a different moderator decides. |
 
 ## 10. Subscriptions (Phase 10)
 

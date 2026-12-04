@@ -1,6 +1,6 @@
 # Status — Advocate Assistant
 
-Last updated: 02-12-2026 (end of Phase 2)
+Last updated: 04-12-2026 (end of Phase 9)
 
 Status values: **Not started** · **In progress** · **Done** (Done = saved in DB + server permission + tests pass + loading/empty/error states + en/mr text, per PROMPT.md A8).
 
@@ -179,6 +179,20 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 
 **Phase 8 checks (03-12-2026):** backend 342 passed (92% coverage), ruff + format clean, no missing migrations, OpenAPI 0 errors (3 older warnings); frontend 84 Vitest, typecheck, lint, build clean; Playwright e2e 13/13 passed.
 
+## Phase 9 — Advocate forum
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P9.1 | Forum access (advocates/juniors read, verified advocates post), confidentiality confirmation, edit history | Done | D-122 |
+| P9.2 | Topics (12, en/mr), discussions, threaded comments, mentions, attachments | Done | D-123, D-127 |
+| P9.3 | Agree/disagree with written reason, polls | Done | D-123 |
+| P9.4 | Own pins (1 × 48 h), moderator site pins (≤ 30 days) | Done | D-124 |
+| P9.5 | Follows, bookmarks, in-app notifications, search and filters | Done | D-127 |
+| P9.6 | Reports, moderation queue, actions with reasons, warnings, appeals to a different moderator | Done | D-125 |
+| P9.7 | Headline feed (own summary, link to original), RSS/Atom feeds (title/link/date), discuss a judgment from the library | Done | D-126 |
+
+**Phase 9 checks (04-12-2026):** backend 369 passed (15 new forum tests), ruff clean, no missing migrations; frontend 92 Vitest (7 new), typecheck, lint, build clean; Playwright e2e 14/14 (the home-page status test failed once on a cold start and passed on re-run).
+
 ## Part B features
 
 ### B1 Roles
@@ -189,7 +203,7 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 | B1.3 | Junior advocate role (assigned-only, cannot self-approve) | 1, 3 | Role + permissions done; assignment & approvals in Phase 3 |
 | B1.4 | Staff role (explicit permissions) | 1 | Done (flags enforced per module as built) |
 | B1.5 | Platform admin (no default case-file access) | 1, 10 | Account type done; console Phase 10 |
-| B1.6 | Moderator role | 1, 9 | Account type done; tools Phase 9 |
+| B1.6 | Moderator role | 1, 9 | Done (forum moderation queue, actions with reasons, appeals, headlines, feeds) |
 
 ### B2 Client side
 | ID | Feature | Phase | Status |
@@ -242,13 +256,13 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 ### B7 Forum
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| B7.1 | Verified-only posting | 9 | Not started |
-| B7.2 | Headline feed + judgment discussions | 9 | Not started |
-| B7.3 | Discussions, threaded comments, edit history | 9 | Not started |
-| B7.4 | Agree/disagree with reason, polls | 9 | Not started |
-| B7.5 | Own pin (1 active, 48 h) + moderator pins | 9 | Not started |
-| B7.6 | Follows, bookmarks, notifications, search | 9 | Not started |
-| B7.7 | Reporting, moderation queue, appeals | 9 | Not started |
+| B7.1 | Verified-only posting | 9 | Done (D-122) |
+| B7.2 | Headline feed + judgment discussions | 9 | Done (D-126) |
+| B7.3 | Discussions, threaded comments, edit history | 9 | Done (D-122) |
+| B7.4 | Agree/disagree with reason, polls | 9 | Done (D-123) |
+| B7.5 | Own pin (1 active, 48 h) + moderator pins | 9 | Done (D-124) |
+| B7.6 | Follows, bookmarks, notifications, search | 9 | Done (D-127) |
+| B7.7 | Reporting, moderation queue, appeals | 9 | Done (D-125) |
 
 ### B8 Subscriptions
 | ID | Feature | Phase | Status |

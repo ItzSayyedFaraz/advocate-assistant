@@ -89,3 +89,29 @@ def seed() -> None:
         source_name="Synthetic e2e table",
     )
     services.embed_pending()
+    seed_forum()
+
+
+FORUM_USERS = (
+    ("forum.asha@e2e.test", "Asha Forum (synthetic)", AccountType.ADVOCATE),
+    ("forum.bhim@e2e.test", "Bhim Forum (synthetic)", AccountType.ADVOCATE),
+    ("forum.mod@e2e.test", "Mona Moderator (synthetic)", AccountType.MODERATOR),
+)
+
+
+def seed_forum() -> None:
+    """Two advocates the platform has verified (admin review is a Phase 10 screen) and a moderator."""
+    from apps.accounts.models import AdvocateProfile, VerificationStatus
+
+    for email, name, kind in FORUM_USERS:
+        user = User.objects.create_user(
+            email=email,
+            password=E2E_PASSWORD,
+            full_name=name,
+            account_type=kind,
+            email_verified_at=timezone.now(),
+        )
+        if kind == AccountType.ADVOCATE:
+            AdvocateProfile.objects.create(
+                user=user, verification_status=VerificationStatus.VERIFIED, verified_at=timezone.now()
+            )

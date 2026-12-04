@@ -148,6 +148,7 @@ REST_FRAMEWORK = {
         "triage": "60/hour",  # "describe your problem" suggestions (per IP / user)
         "library_search": "120/min",  # research library search (per user)
         "ai_ask": "30/hour",  # AI assistant questions (per user)
+        "forum_write": "60/hour",  # forum discussions, comments, reasons, reports (per user)
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
@@ -183,6 +184,10 @@ CELERY_BEAT_SCHEDULE = {
     "appointments": {"task": "apps.appointments.tasks.appointment_housekeeping", "schedule": 5 * 60},
     # Research library digests (India time): Mondays 07:30 and the 1st of each month 07:45
     "library-sync": {"task": "apps.library.tasks.sync_due_sources", "schedule": crontab(minute=5)},
+    "forum-headlines": {
+        "task": "apps.forum.tasks.refresh_headline_feeds",
+        "schedule": crontab(minute=20, hour="*/3"),
+    },
     "library-weekly-digest": {
         "task": "apps.library.tasks.weekly_digest",
         "schedule": crontab(minute=30, hour=7, day_of_week=1),

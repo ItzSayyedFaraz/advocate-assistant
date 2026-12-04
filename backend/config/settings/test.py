@@ -23,6 +23,7 @@ REST_FRAMEWORK = {
         "triage": "1000/min",
         "library_search": "1000/min",
         "ai_ask": "1000/min",
+        "forum_write": "1000/min",
     },
 }  # noqa: F405
 TOOL_JOB_RUNNER = "inline"

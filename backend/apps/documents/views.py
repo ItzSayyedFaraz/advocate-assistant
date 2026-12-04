@@ -496,6 +496,20 @@ class SignedFileView(APIView):
                 obj=message.thread,
                 kind="chat",
             )
+        if data.get("k") == "forum":
+            from apps.forum.views import attachment_for
+
+            a = attachment_for(request.user, data["id"])
+            return _send(
+                request,
+                key=a.storage_key,
+                mime=a.mime,
+                filename=a.name,
+                disposition=disposition,
+                chamber=None,
+                obj=a.discussion,
+                kind="forum",
+            )
         if data.get("k") == "library":
             from apps.library.models import Document
             from apps.library.views import RESEARCHERS

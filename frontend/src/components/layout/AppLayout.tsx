@@ -35,6 +35,7 @@ export function AppLayout() {
         ] : []),
         ...(["advocate", "junior", "staff", "admin"].includes(me.account_type) ? [{ to: "/app/research", label: t("nav.research") }] : []),
         ...(me.membership && me.account_type !== "client" ? [{ to: "/app/assistant", label: t("nav.assistant") }] : []),
+        ...(["advocate", "junior", "moderator", "admin"].includes(me.account_type) ? [{ to: "/app/forum", label: t("nav.forum") }] : []),
         ...(active ? [
           { to: "/app/cases", label: t("nav.cases") },
           { to: "/app/tasks", label: t("nav.tasks") },
