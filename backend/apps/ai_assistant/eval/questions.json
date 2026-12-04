@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Evaluation set for the AI assistant. Expected sources were checked against the demo library (BNS text from India Code; judgments from the open Supreme Court / High Court datasets). Questions are synthetic. Cases whose code starts with 'ho-' are a held-out set written after the retrieval settings were tuned on the others; they are reported separately.",
+ "note": "Evaluation set for the AI assistant. Expected sources were checked against the demo library (BNS text from India Code; judgments from the open Supreme Court / High Court datasets). Questions are synthetic. Cases whose code starts with 'ho-' are a held-out set written after the retrieval settings were tuned on the others; they are reported separately. Cases whose code starts with 'wd-' test everyday wording (facts and question typed apart, filler words, plain words for offences); they were written before the wording changes of 04-12-2026 and are reported with the others.",
  "cases": [
   {
    "code": "sec-murder-punishment",
@@ -640,6 +640,98 @@
    "expected": [],
    "incident_date": null,
    "language": "en"
+  },
+  {
+   "code": "wd-theft-new-law",
+   "question": "What is the punishment for theft under the new criminal law?",
+   "kind": "normal",
+   "expected": [
+    {
+     "section": "bns:303"
+    }
+   ],
+   "incident_date": null,
+   "language": "en",
+   "facts": "My client was arrested for theft of a mobile phone from a shop. He wants to know the punishment and whether he can get bail."
+  },
+  {
+   "code": "wd-stealing-bicycle",
+   "question": "Which offence is made out?",
+   "kind": "normal",
+   "expected": [
+    {
+     "section": "bns:303"
+    },
+    {
+     "section": "bns:305"
+    }
+   ],
+   "incident_date": null,
+   "language": "en",
+   "facts": "My client is accused of stealing a bicycle from his neighbour's house."
+  },
+  {
+   "code": "wd-killed-knife",
+   "question": "Which section of the Bharatiya Nyaya Sanhita applies?",
+   "kind": "normal",
+   "expected": [
+    {
+     "section": "bns:101"
+    },
+    {
+     "section": "bns:103"
+    }
+   ],
+   "incident_date": null,
+   "language": "en",
+   "facts": "The accused killed the victim with a knife after a quarrel, intending to cause death."
+  },
+  {
+   "code": "wd-cheated-builder",
+   "question": "What offence is made out under the new criminal law?",
+   "kind": "normal",
+   "expected": [
+    {
+     "section": "bns:318"
+    },
+    {
+     "section": "bns:316"
+    }
+   ],
+   "incident_date": null,
+   "language": "en",
+   "facts": "A builder took money from my client by promising a flat that never existed and then stopped answering calls."
+  },
+  {
+   "code": "wd-threatened",
+   "question": "Which provision applies?",
+   "kind": "normal",
+   "expected": [
+    {
+     "section": "bns:351"
+    }
+   ],
+   "incident_date": null,
+   "language": "en",
+   "facts": "The neighbour threatened to kill my client and his family if he did not withdraw the complaint."
+  },
+  {
+   "code": "wd-none-visa-new-law",
+   "question": "What is the procedure for a US visa under the new law?",
+   "kind": "no_source",
+   "expected": [],
+   "incident_date": null,
+   "language": "en",
+   "facts": "My client wants to travel to the United States for work."
+  },
+  {
+   "code": "wd-none-gst",
+   "question": "What is the GST rate on mobile phones under the new law?",
+   "kind": "no_source",
+   "expected": [],
+   "incident_date": null,
+   "language": "en",
+   "facts": "My client runs a mobile phone shop."
   }
  ]
 }

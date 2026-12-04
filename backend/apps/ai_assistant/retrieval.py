@@ -101,6 +101,34 @@ GLOSSARY = {
     "लाच": "bribe gratification",
     "रिश्वत": "bribe gratification",
 }
+# Words about the law in general or about asking ("under the new law", "which provision applies").
+# Left out when matching bare-act sections only: judgments are matched on the full wording, because
+# there these words also stop loosely related judgments from passing as an answer (measured with
+# ai_eval on 04-12-2026: dropping them for judgments let "GST under the new law" find judgments).
+FILLER = set(
+    """new old provision provisions applicable applies apply relevant regarding related relating get gets
+    getting got wants wanted legal kindly mentioned made offence offences punishable""".split()
+)
+# Everyday English words for offences -> the word the statute uses. The everyday word is replaced
+# (not added), so a section that only uses the legal word still covers the question. Kept short and
+# unambiguous ("stolen" stays: "stolen property" is its own offence; "killed" may be an accident).
+EVERYDAY = {
+    "steal": "theft", "steals": "theft", "stealing": "theft", "stole": "theft",
+    "cheated": "cheating", "cheat": "cheating", "defrauded": "cheating", "duped": "cheating",
+    "threatened": "intimidation", "threatening": "intimidation", "threat": "intimidation",
+    "threats": "intimidation", "beat": "hurt", "beaten": "hurt", "beating": "hurt",
+    "kidnapped": "kidnapping", "abducted": "abduction", "bribe": "gratification",
+    "forged": "forgery", "robbed": "robbery",
+}  # fmt: skip
+# Words that name the law in general, not the subject asked about ("under the new criminal law",
+# "Bharatiya Nyaya Sanhita"): no source has to contain them. Section numbers with an act name are
+# still read by section_refs from the full text.
+GENERAL_LAW = re.compile(
+    r"\b(?:(?:the\s+)?(?:new|old|current|present|existing|latest)\s+(?:criminal\s+)?(?:laws?|codes?|acts?)"
+    r"|criminal\s+laws?|bharatiya\s+(?:nyaya|nagarik\s+suraksha|sakshya)\s+(?:sanhita|adhiniyam)"
+    r"|indian\s+penal\s+code|code\s+of\s+criminal\s+procedure|indian\s+evidence\s+act)\b(?:,?\s*\d{4})?",
+    re.IGNORECASE,
+)
 SECTION_REF = re.compile(
     r"(?:\b(?:section|sec\.?|s\.|u/s\.?)|कलम|धारा)\s*(\d{1,3}[A-Z]?)\b(?:\s*(?:of\s+(?:the\s+)?)?\(?\s*"
     r"(BNS|IPC|BNSS|CrPC|Cr\.P\.C\.?|BSA|IEA|Evidence Act|NI Act|CPC)\)?)?",
@@ -162,10 +190,17 @@ def expand(text: str) -> str:
     return text + ("\n" + " ".join(extra) if extra else "")
 
 
-def query_terms(text: str, limit: int = 24) -> list[str]:
+def query_terms(text: str, limit: int = 24, *, for_sections: bool = False) -> list[str]:
+    """Words to search for. for_sections: also leave out words about the law in general (FILLER,
+    "under the new criminal law"), which a bare-act section never contains."""
     seen: list[str] = []
+    if for_sections:
+        text = GENERAL_LAW.sub(" ", text)
     for w in WORD.findall(expand(text).lower()):
+        w = EVERYDAY.get(w, w)
         if len(w) < 3 and not w.isdigit():
+            continue
+        if for_sections and w in FILLER:
             continue
         if w in STOP or w in seen or w in ACT_WORDS or any(ch.isdigit() for ch in w):
             continue  # section numbers and act names are looked up directly (section_refs)
@@ -528,14 +563,59 @@ class Retrieval:
     terms: list[str]
 
 
-def retrieve(query: str, *, case_versions=(), incident_date=None, extra_case_text=(),
+def _interleave(lists: list[list[Source]], k: int) -> list[Source]:
+    """Take turns from each result list (best first), skipping repeats, up to k."""
+    out: list[Source] = []
+    seen: set[str] = set()
+    for i in range(max((len(x) for x in lists), default=0)):
+        for x in lists:
+            if i < len(x) and x[i].ref not in seen:
+                seen.add(x[i].ref)
+                out.append(x[i])
+    return out[:k]
+
+
+def names_a_heading(focus_terms: list[str]) -> bool:
+    """Does the question itself name something an Act has a section heading for ("theft",
+    "cheating", "dowry death")? Only such a question is also searched on its own: a general question
+    ("which offence is made out?") or one about something the Acts do not deal with (GST, visas)
+    is searched together with the facts, as before."""
+    if not focus_terms:
+        return False
+    headings = [h.lower() for h in Section.objects.values_list("heading", flat=True) if h]
+    n = len(headings) or 1
+    for t in focus_terms:
+        hits = sum(1 for h in headings if pattern(t).search(h))
+        if hits and hits <= max(1, 0.05 * n):
+            return True
+    return False
+
+
+def _searched(find, query: str, terms: list[str], focus: str, focus_terms: list[str], k: int):
+    """Sections for a question typed apart from the facts: search the question on its own as well
+    as together with the facts and take turns, so a long account of the facts cannot drown out a
+    question that names its subject."""
+    together = find(query, terms, k)
+    if not focus_terms or focus_terms == terms:
+        return together
+    return _interleave([find(focus, focus_terms, k), together], k)
+
+
+def retrieve(query: str, *, focus: str = "", case_versions=(), incident_date=None, extra_case_text=(),
              max_sections: int = 4, max_judgments: int = 4, max_documents: int = 1,
              max_case: int = 3) -> Retrieval:  # fmt: skip
+    """query: everything the advocate typed; focus: the question alone (if typed apart from facts)."""
     terms = query_terms(query)
+    section_terms = query_terms(query, for_sections=True)
+    focus_terms = query_terms(focus, for_sections=True) if focus and focus.strip() != query.strip() else []
+    if not names_a_heading(focus_terms):
+        focus_terms = []
     refs = section_refs(query)
     named, notes = explicit_sections(refs)
     found = named + [
-        s for s in find_sections(query, terms, max_sections) if s.pk not in {n.pk for n in named}
+        s
+        for s in _searched(find_sections, query, section_terms, focus, focus_terms, max_sections)
+        if s.pk not in {n.pk for n in named}
     ]
     found = found[: max(max_sections, len(named))]
     found += mapped_sections(found)
@@ -548,7 +628,7 @@ def retrieve(query: str, *, case_versions=(), incident_date=None, extra_case_tex
                           "has_ipc": Section.objects.filter(act__code="ipc").exists()})  # fmt: skip
             if savings and savings.pk not in {s.pk for s in found}:
                 found.append(_section_source(savings, 0.5))
-    judgments = find_judgments(query, terms, max_judgments)
+    judgments = find_judgments(query, terms, max_judgments)  # judgments need the facts too
     documents = find_documents(query, terms, max_documents) if max_documents else []
     case = find_case_files(case_versions, query, terms, max_case, list(extra_case_text)) if (
         case_versions or extra_case_text) else []  # fmt: skip

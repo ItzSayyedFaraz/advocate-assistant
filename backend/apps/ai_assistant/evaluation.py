@@ -40,6 +40,7 @@ def load_cases() -> list[EvalCase]:
             code=c["code"],
             defaults={
                 "question": c["question"],
+                "facts": c.get("facts", ""),
                 "language": c.get("language", "en"),
                 "kind": c.get("kind", "normal"),
                 "expected": c.get("expected", [])
@@ -74,10 +75,12 @@ def _expected_ids(case: EvalCase) -> set[str]:
 
 
 def evaluate_one(case: EvalCase, cfg: AISettings) -> dict:
-    session = ResearchSession(facts=case.question, language=case.language, incident_date=case.incident_date)
+    # most cases put everything in the facts box; wording cases type facts and a question apart
+    facts, question = (case.facts, case.question) if case.facts else (case.question, "")
+    session = ResearchSession(facts=facts, language=case.language, incident_date=case.incident_date)
     extra = [("Case file (synthetic)", case.case_text)] if case.case_text else []
     started = time.monotonic()
-    result = assistant.answer(session, "", extra_case_text=extra, cfg=cfg)
+    result = assistant.answer(session, question, extra_case_text=extra, cfg=cfg)
     seconds = round(time.monotonic() - started, 1)
     by_key = {s.key: s for s in result["sources"]}
     shown = [c for c in result["claims"] if c["label"] != AnswerClaim.Label.REMOVED]

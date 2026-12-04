@@ -241,6 +241,7 @@ class EvalCase(models.Model):
 
     code = models.SlugField(max_length=40, unique=True)
     question = models.TextField()
+    facts = models.TextField(blank=True, help_text="Facts typed apart from the question (wording tests).")
     language = models.CharField(max_length=5, default="en")
     kind = models.CharField(max_length=20, default="normal", help_text="normal | no_source | injection")
     expected = models.JSONField(default=list, blank=True, help_text='e.g. [{"section": "bns:103"}]')

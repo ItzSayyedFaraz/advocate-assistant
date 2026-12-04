@@ -335,7 +335,7 @@ def answer(
     """Do the work for one question. Returns {"mode", "model", "claims", "sources", "notes", ...}."""
     cfg = cfg or AISettings.current()
     query = "\n".join(p for p in (question, session.facts) if p)
-    found = retrieval.retrieve(query, case_versions=case_versions(session), incident_date=session.incident_date,
+    found = retrieval.retrieve(query, focus=question, case_versions=case_versions(session), incident_date=session.incident_date,
                                extra_case_text=extra_case_text)  # fmt: skip
     sources, notes = found.sources, list(found.notes)
     for s in sources:
