@@ -25,7 +25,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from . import assistant
+from . import assistant, providers
 from .models import AISettings, AnswerClaim, EvalCase, EvalRun, ResearchSession
 
 log = logging.getLogger(__name__)
@@ -175,13 +175,7 @@ def run_eval(run_pk: int, limit: int | None = None) -> EvalRun:
 
 def start_eval(mode: str, user=None) -> EvalRun:
     cfg = AISettings.current()
-    model = (
-        ""
-        if mode == "sources"
-        else {"ollama": f"ollama:{cfg.ollama_chat_model}", "sarvam": f"sarvam:{cfg.sarvam_model}"}.get(
-            cfg.llm_provider, ""
-        )
-    )
+    model = "" if mode == "sources" else providers.model_label(cfg)
     run = EvalRun.objects.create(
         mode=mode, model=model, embedding_model=cfg.embedding_model_name(), requested_by=user
     )

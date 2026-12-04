@@ -14,11 +14,15 @@ class AISettings(models.Model):
     class Embeddings(models.TextChoices):
         HASHING = "hashing", "Offline word matching (no model)"
         OLLAMA = "ollama", "Ollama (free local model)"
+        OPENAI = "openai", "OpenAI-compatible API"
 
     class LLM(models.TextChoices):
         NONE = "none", "Off"
         OLLAMA = "ollama", "Ollama (free local model)"
         SARVAM = "sarvam", "Sarvam AI (API key, India)"
+        OPENAI = "openai", "OpenAI-compatible API"
+        ANTHROPIC = "anthropic", "Claude (Anthropic API)"
+        BEDROCK = "bedrock", "Claude on Amazon Bedrock"
 
     embeddings_engine = models.CharField(
         max_length=20, choices=Embeddings.choices, default=Embeddings.HASHING
@@ -29,6 +33,18 @@ class AISettings(models.Model):
     llm_provider = models.CharField(max_length=20, choices=LLM.choices, default=LLM.NONE)
     ollama_chat_model = models.CharField(max_length=100, default="llama3")
     sarvam_model = models.CharField(max_length=60, default="sarvam-105b")
+    # OpenAI-compatible service (OpenAI, Gemini, Groq, OpenRouter, LM Studio, vLLM ...); key in env.
+    openai_base_url = models.CharField(max_length=200, blank=True)
+    openai_chat_model = models.CharField(max_length=100, blank=True)
+    openai_embed_model = models.CharField(max_length=100, blank=True)
+    anthropic_model = models.CharField(max_length=100, default="claude-opus-5-5")
+    bedrock_region = models.CharField(max_length=30, default="ap-south-1")
+    bedrock_model = models.CharField(max_length=120, blank=True)
+    # Tuning for every chat model (some providers ignore the temperature).
+    chat_context_tokens = models.PositiveIntegerField(
+        default=4096, help_text="Ollama context window; larger needs more memory."
+    )
+    chat_temperature = models.FloatField(default=0.1)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
@@ -58,6 +74,8 @@ class AISettings(models.Model):
     def embedding_model_name(self) -> str:
         if self.embeddings_engine == self.Embeddings.OLLAMA:
             return f"ollama:{self.ollama_embed_model}"
+        if self.embeddings_engine == self.Embeddings.OPENAI:
+            return f"openai:{self.openai_embed_model}"
         return f"hashing:{self.embedding_dims}"
 
 

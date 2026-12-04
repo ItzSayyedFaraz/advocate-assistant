@@ -23,7 +23,8 @@ Licences below were read from the installed package metadata on 02-12-2026.
 | pypdf | 7.2.0 | BSD-3-Clause | text from uploaded PDFs for search (Phase 4; was test-only) |
 | python-docx | 1.2.0 | MIT | Word export and text from uploaded Word files (Phase 4, D-068) |
 | lxml | 6.1.3 | BSD-3-Clause | needed by python-docx |
-| boto3, botocore | 1.44.3 | Apache-2.0 | optional S3-compatible storage adapter (D-067) |
+| boto3, botocore | 1.44.3 | Apache-2.0 | optional S3-compatible storage adapter (D-067); AWS credentials for Claude on Bedrock (D-118) |
+| anthropic | 2.17.0 | Apache-2.0 | optional Claude adapter (Anthropic API / Amazon Bedrock), used only when an admin switches it on (D-118). Pulls in httpx2, httpcore2 (BSD-3-Clause), pydantic, pydantic-core, jiter, anyio, annotated-types, typing-inspection, docstring-parser (MIT), sniffio (MIT/Apache-2.0), opentelemetry-api (Apache-2.0) |
 | pytest *(dev)* | 9.2.0 | MIT | tests |
 | pytest-django *(dev)* | 4.14.0 | BSD-3-Clause | tests |
 | pytest-cov *(dev)* | 7.1.0 | MIT | coverage |

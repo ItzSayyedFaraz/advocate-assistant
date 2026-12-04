@@ -758,14 +758,20 @@ export interface FeedInfo {
   busy: boolean; last_run: IngestRunInfo | null;
 }
 export interface SyncSettings { auto_sync: boolean; daily_hour: number; weekly_weekday: number }
+export type ChatProviderKey = "ollama" | "sarvam" | "openai" | "anthropic" | "bedrock";
 export interface AISettingsInfo {
-  embeddings_engine: "hashing" | "ollama"; ollama_url: string; ollama_embed_model: string; embedding_dims: number; embedding_model: string;
-  llm_provider: "none" | "ollama" | "sarvam"; ollama_chat_model: string; sarvam_model: string; sarvam_models: string[];
+  embeddings_engine: "hashing" | "ollama" | "openai"; ollama_url: string; ollama_embed_model: string; embedding_dims: number; embedding_model: string;
+  llm_provider: "none" | ChatProviderKey; chat_model: string; external: boolean;
+  ollama_chat_model: string; sarvam_model: string; sarvam_models: string[];
+  openai_base_url: string; openai_chat_model: string; openai_embed_model: string;
+  anthropic_model: string; bedrock_region: string; bedrock_model: string;
+  chat_context_tokens: number; chat_temperature: number;
+  keys_configured: Record<ChatProviderKey, boolean>;
   sarvam_key_configured: boolean; reembed_running: boolean;
 }
 export interface AITestResult {
   embeddings: { ok: boolean; dims?: number; model?: string; error?: string } | null;
-  llm: { ok: boolean; sample?: string; error?: string } | null;
+  llm: { ok: boolean; sample?: string; model?: string; error?: string } | null;
 }
 
 // ---- AI legal assistant (Phase 8)

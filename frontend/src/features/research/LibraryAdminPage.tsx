@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseMutationResult } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,7 +10,7 @@ import { api } from "../../lib/api";
 import { useMe } from "../../lib/auth";
 import { errorMessage } from "../../lib/errors";
 import { formatDateTime } from "../../lib/format";
-import type { AISettingsInfo, AITestResult, EvalRunInfo, FeedInfo, FeedKind, IngestRunInfo, SyncSettings } from "../../lib/types";
+import type { AISettingsInfo, AITestResult, ChatProviderKey, EvalRunInfo, FeedInfo, FeedKind, IngestRunInfo, SyncSettings } from "../../lib/types";
 import { ResearchNav } from "./shared";
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -264,58 +264,114 @@ function UploadCard() {
   );
 }
 
+const CHAT_PROVIDERS = ["none", "ollama", "sarvam", "openai", "anthropic", "bedrock"] as const;
+const KEY_ENV: Partial<Record<ChatProviderKey, string>> = { sarvam: "SARVAM_API_KEY", openai: "OPENAI_COMPAT_API_KEY", anthropic: "ANTHROPIC_API_KEY" };
+const KEY_NAME: Partial<Record<ChatProviderKey, string>> = { sarvam: "Sarvam", openai: "OpenAI-compatible", anthropic: "Anthropic" };
+
+function KeyStatus({ info, provider }: { info: AISettingsInfo; provider: AISettingsInfo["llm_provider"] }) {
+  const { t } = useTranslation();
+  if (provider === "none" || provider === "ollama") return null;
+  if (provider === "bedrock") return <p className="text-sm">{t("research.admin.ai.keyAws")}</p>;
+  const ok = info.keys_configured[provider];
+  return (
+    <p className="text-sm">
+      {ok ? t("research.admin.ai.keyYes", { name: KEY_NAME[provider] }) : t("research.admin.ai.keyNo", { name: KEY_NAME[provider], env: KEY_ENV[provider] })}
+      {provider === "openai" && !ok ? ` ${t("research.admin.ai.keyLocal")}` : ""}
+    </p>
+  );
+}
+
 function AISettingsCard() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["ai-settings"], queryFn: () => api.get<AISettingsInfo>("/ai/settings/") });
   const save = useMutation({
-    mutationFn: (body: Partial<AISettingsInfo>) => api.patch<AISettingsInfo>("/ai/settings/", body),
+    mutationFn: (body: Record<string, string | number>) => api.patch<AISettingsInfo>("/ai/settings/", body),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ["ai-settings"] }); void qc.invalidateQueries({ queryKey: ["library-admin"] }); },
   });
   const test = useMutation({ mutationFn: () => api.post<AITestResult>("/ai/settings/test/", {}) });
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
-    const changingModel = f.embeddings_engine !== q.data?.embeddings_engine || (f.embeddings_engine === "ollama" && f.ollama_embed_model !== q.data?.ollama_embed_model);
-    if (changingModel && !window.confirm(t("research.admin.ai.confirmReembed"))) return;
-    save.mutate(f as unknown as Partial<AISettingsInfo>);
-  }
   return (
     <Card title={t("research.admin.ai.title")}>
       {q.isPending ? <LoadingState label={t("common.loading")} /> : q.isError ? (
         <ErrorState message={errorMessage(t, q.error)} onRetry={() => void q.refetch()} retryLabel={t("common.retry")} />
       ) : (
-        <form key={q.data.embedding_model + q.data.llm_provider} className="space-y-3" onSubmit={submit}>
-          <p className="text-sm text-fg-muted">{t("research.admin.ai.current", { model: q.data.embedding_model, dims: q.data.embedding_dims })}</p>
-          {q.data.reembed_running ? <Alert>{t("research.admin.ai.reembedRunning")}</Alert> : null}
-          <div className="grid gap-3 sm:grid-cols-3">
-            <SelectField label={t("research.admin.ai.searchEngine")} name="embeddings_engine" defaultValue={q.data.embeddings_engine}
-              options={[{ value: "hashing", label: t("research.admin.ai.hashing") }, { value: "ollama", label: t("research.admin.ai.ollama") }]} />
-            <TextField label={t("research.admin.ai.ollamaUrl")} name="ollama_url" defaultValue={q.data.ollama_url} />
-            <TextField label={t("research.admin.ai.embedModel")} name="ollama_embed_model" defaultValue={q.data.ollama_embed_model} hint={t("research.admin.ai.embedModelHint")} />
-            <SelectField label={t("research.admin.ai.chatProvider")} name="llm_provider" defaultValue={q.data.llm_provider}
-              options={(["none", "ollama", "sarvam"] as const).map((p) => ({ value: p, label: t(`research.admin.ai.providers.${p}`) }))} />
-            <TextField label={t("research.admin.ai.chatModel")} name="ollama_chat_model" defaultValue={q.data.ollama_chat_model} />
-            <SelectField label={t("research.admin.ai.sarvamModel")} name="sarvam_model" defaultValue={q.data.sarvam_model}
-              options={q.data.sarvam_models.map((m) => ({ value: m, label: m }))} />
-          </div>
-          <p className="text-sm">{q.data.sarvam_key_configured ? t("research.admin.ai.keyYes") : t("research.admin.ai.keyNo")}</p>
-          <Alert tone="warning">{t("research.admin.ai.privacy")}</Alert>
-          {save.isError ? <Alert tone="danger" role="alert">{errorMessage(t, save.error)}</Alert> : null}
-          {save.isSuccess ? <p role="status" className="text-sm text-success">{t("research.admin.saved")}</p> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={save.isPending}>{t("research.admin.ai.save")}</Button>
-            <Button variant="secondary" onClick={() => test.mutate()} disabled={test.isPending}>{t("research.admin.ai.test")}</Button>
-          </div>
-          {test.data ? (
-            <ul className="text-sm">
-              <li>{t("research.admin.ai.searchEngine")}: {test.data.embeddings?.ok ? `✓ ${test.data.embeddings.model} (${test.data.embeddings.dims})` : `✕ ${test.data.embeddings?.error ?? ""}`}</li>
-              <li>{t("research.admin.ai.chatProvider")}: {test.data.llm === null ? t("research.admin.ai.providers.none") : test.data.llm.ok ? `✓ ${test.data.llm.sample}` : `✕ ${test.data.llm.error}`}</li>
-            </ul>
-          ) : null}
-        </form>
+        <AISettingsForm key={`${q.data.embedding_model}|${q.data.chat_model}`} info={q.data} save={save} test={test} />
       )}
     </Card>
+  );
+}
+
+function AISettingsForm({ info, save, test }: {
+  info: AISettingsInfo;
+  save: UseMutationResult<AISettingsInfo, Error, Record<string, string | number>>;
+  test: UseMutationResult<AITestResult, Error, void>;
+}) {
+  const { t } = useTranslation();
+  const [provider, setProvider] = useState<AISettingsInfo["llm_provider"]>(info.llm_provider);
+  const [engine, setEngine] = useState<AISettingsInfo["embeddings_engine"]>(info.embeddings_engine);
+  const usesOpenAI = provider === "openai" || engine === "openai";
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f: Record<string, string | number> = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
+    for (const k of ["chat_context_tokens", "chat_temperature"]) if (k in f) f[k] = Number(f[k]);
+    const embedModel = engine === "ollama" ? f.ollama_embed_model !== info.ollama_embed_model : engine === "openai" ? f.openai_embed_model !== info.openai_embed_model : false;
+    if ((engine !== info.embeddings_engine || embedModel) && !window.confirm(t("research.admin.ai.confirmReembed"))) return;
+    save.mutate(f);
+  }
+  const a = "research.admin.ai";
+  return (
+    <form className="space-y-3" onSubmit={submit}>
+      <p className="text-sm text-fg-muted">{t(`${a}.current`, { model: info.embedding_model, dims: info.embedding_dims })}</p>
+      {info.chat_model ? <p className="text-sm text-fg-muted">{t(`${a}.chatNow`, { model: info.chat_model })}</p> : null}
+      {info.reembed_running ? <Alert>{t(`${a}.reembedRunning`)}</Alert> : null}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <SelectField label={t(`${a}.searchEngine`)} name="embeddings_engine" value={engine} onChange={(e) => setEngine(e.target.value as AISettingsInfo["embeddings_engine"])}
+          options={[{ value: "hashing", label: t(`${a}.hashing`) }, { value: "ollama", label: t(`${a}.ollama`) }, { value: "openai", label: t(`${a}.openaiEngine`) }]} />
+        {engine === "ollama" || provider === "ollama" ? <TextField label={t(`${a}.ollamaUrl`)} name="ollama_url" defaultValue={info.ollama_url} /> : null}
+        {engine === "ollama" ? <TextField label={t(`${a}.embedModel`)} name="ollama_embed_model" defaultValue={info.ollama_embed_model} hint={t(`${a}.embedModelHint`)} /> : null}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <SelectField label={t(`${a}.chatProvider`)} name="llm_provider" value={provider} onChange={(e) => setProvider(e.target.value as AISettingsInfo["llm_provider"])}
+          options={CHAT_PROVIDERS.map((p) => ({ value: p, label: t(`${a}.providers.${p}`) }))} />
+        {provider === "ollama" ? <TextField label={t(`${a}.chatModel`)} name="ollama_chat_model" defaultValue={info.ollama_chat_model} hint={t(`${a}.chatModelHint`)} /> : null}
+        {provider === "sarvam" ? <TextField label={t(`${a}.sarvamModel`)} name="sarvam_model" defaultValue={info.sarvam_model} list="sarvam-models" /> : null}
+        {provider === "anthropic" ? <TextField label={t(`${a}.anthropicModel`)} name="anthropic_model" defaultValue={info.anthropic_model} /> : null}
+        {provider === "bedrock" ? (
+          <>
+            <TextField label={t(`${a}.bedrockRegion`)} name="bedrock_region" defaultValue={info.bedrock_region} />
+            <TextField label={t(`${a}.bedrockModel`)} name="bedrock_model" defaultValue={info.bedrock_model} hint={t(`${a}.bedrockModelHint`)} />
+          </>
+        ) : null}
+      </div>
+      <datalist id="sarvam-models">{info.sarvam_models.map((m) => <option key={m} value={m} />)}</datalist>
+      {usesOpenAI ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <TextField label={t(`${a}.openaiUrl`)} name="openai_base_url" defaultValue={info.openai_base_url} hint={t(`${a}.openaiUrlHint`)} />
+          {provider === "openai" ? <TextField label={t(`${a}.openaiChatModel`)} name="openai_chat_model" defaultValue={info.openai_chat_model} /> : null}
+          {engine === "openai" ? <TextField label={t(`${a}.openaiEmbedModel`)} name="openai_embed_model" defaultValue={info.openai_embed_model} /> : null}
+        </div>
+      ) : null}
+      {provider !== "none" ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {provider === "ollama" ? <TextField label={t(`${a}.contextTokens`)} name="chat_context_tokens" type="number" min={1024} step={1024} defaultValue={info.chat_context_tokens} hint={t(`${a}.contextTokensHint`)} /> : null}
+          <TextField label={t(`${a}.temperature`)} name="chat_temperature" type="number" min={0} max={1} step={0.05} defaultValue={info.chat_temperature} hint={t(`${a}.temperatureHint`)} />
+        </div>
+      ) : null}
+      <KeyStatus info={info} provider={provider} />
+      <Alert tone="warning">{t(`${a}.privacy`)}</Alert>
+      {save.isError ? <Alert tone="danger" role="alert">{errorMessage(t, save.error)}</Alert> : null}
+      {save.isSuccess ? <p role="status" className="text-sm text-success">{t("research.admin.saved")}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={save.isPending}>{t(`${a}.save`)}</Button>
+        <Button variant="secondary" onClick={() => test.mutate()} disabled={test.isPending}>{t(`${a}.test`)}</Button>
+      </div>
+      {test.data ? (
+        <ul className="text-sm">
+          <li>{t(`${a}.searchEngine`)}: {test.data.embeddings?.ok ? `✓ ${test.data.embeddings.model} (${test.data.embeddings.dims})` : `✕ ${test.data.embeddings?.error ?? ""}`}</li>
+          <li>{t(`${a}.chatProvider`)}: {test.data.llm === null ? t(`${a}.providers.none`) : test.data.llm.ok ? `✓ ${test.data.llm.model ?? ""} ${test.data.llm.sample}` : `✕ ${test.data.llm.error}`}</li>
+        </ul>
+      ) : null}
+    </form>
   );
 }
 

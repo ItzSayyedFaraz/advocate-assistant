@@ -17,7 +17,10 @@ const feed = {
 };
 const aiSettings = {
   embeddings_engine: "hashing", ollama_url: "http://127.0.0.1:11434", ollama_embed_model: "bge-m3", embedding_dims: 384, embedding_model: "hashing:384",
-  llm_provider: "none", ollama_chat_model: "llama3", sarvam_model: "sarvam-105b", sarvam_models: ["sarvam-105b", "sarvam-105b-conversations"],
+  llm_provider: "none", chat_model: "", external: false, ollama_chat_model: "llama3", sarvam_model: "sarvam-105b", sarvam_models: ["sarvam-105b", "sarvam-105b-conversations"],
+  openai_base_url: "", openai_chat_model: "", openai_embed_model: "", anthropic_model: "claude-opus-5-5", bedrock_region: "ap-south-1", bedrock_model: "",
+  chat_context_tokens: 4096, chat_temperature: 0.1,
+  keys_configured: { ollama: true, sarvam: false, openai: false, anthropic: true, bedrock: true },
   sarvam_key_configured: false, reembed_running: false,
 };
 const adminRoutes = {
@@ -65,10 +68,29 @@ describe("library administration", () => {
   it("shows AI settings without any key, with the privacy warning, and tests the connection", async () => {
     fakeApi({ ...adminRoutes, "POST /ai/settings/test/": { body: { embeddings: { ok: true, dims: 384, model: "offline" }, llm: null } } });
     await renderRoute("/app/research/admin");
-    expect(await screen.findByText(/Sarvam API key: not set/)).toBeInTheDocument();
-    expect(screen.getByText(/Sarvam sends the text to Sarvam's servers/)).toBeInTheDocument();
+    const provider = await screen.findByRole("combobox", { name: "AI assistant (Phase 8)" });
+    expect(screen.getByText(/Every other provider sends the facts, sources and case-file text/)).toBeInTheDocument();
+    await userEvent.selectOptions(provider, "sarvam");
+    expect(screen.getByText(/Sarvam key: not set \(add SARVAM_API_KEY/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Test connection" }));
     expect(await screen.findByText(/✓ offline \(384\)/)).toBeInTheDocument();
+  });
+
+  it("switches the assistant to another provider with only that provider's fields", async () => {
+    const { calls } = fakeApi({ ...adminRoutes, "PATCH /ai/settings/": { body: { ...aiSettings, llm_provider: "openai", chat_model: "openai:gpt-x" } } });
+    await renderRoute("/app/research/admin");
+    const provider = await screen.findByRole("combobox", { name: "AI assistant (Phase 8)" });
+    expect(screen.queryByLabelText("Service address")).not.toBeInTheDocument();
+    await userEvent.selectOptions(provider, "anthropic");
+    expect(screen.getByLabelText("Claude model")).toHaveValue("claude-opus-5-5");
+    expect(screen.getByText("Anthropic key: set on the server.")).toBeInTheDocument();
+    await userEvent.selectOptions(provider, "openai");
+    await userEvent.type(screen.getByLabelText("Service address"), "https://api.example.test/v1");
+    await userEvent.type(screen.getByLabelText("Chat model name"), "gpt-x");
+    await userEvent.click(screen.getByRole("button", { name: "Save AI settings" }));
+    await vi.waitFor(() => expect(calls.find((c) => c.method === "PATCH" && c.path === "/ai/settings/")?.body).toMatchObject({
+      llm_provider: "openai", openai_base_url: "https://api.example.test/v1", openai_chat_model: "gpt-x", chat_temperature: 0.1, embeddings_engine: "hashing",
+    }));
   });
 
   it("is closed to other accounts", async () => {

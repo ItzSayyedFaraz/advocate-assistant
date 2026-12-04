@@ -8,6 +8,7 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.ai_assistant import providers
 from apps.ai_assistant.evaluation import run_eval
 from apps.ai_assistant.models import AISettings, EvalRun
 
@@ -24,8 +25,7 @@ class Command(BaseCommand):
         cfg = AISettings.current()
         if mode == "ai" and cfg.llm_provider == AISettings.LLM.NONE:
             raise CommandError("Switch on an AI chat model in AI settings first.")
-        chat_model = cfg.ollama_chat_model if cfg.llm_provider == "ollama" else cfg.sarvam_model
-        model = "" if mode == "sources" else f"{cfg.llm_provider}:{chat_model}"
+        model = "" if mode == "sources" else providers.model_label(cfg)
         run = EvalRun.objects.create(mode=mode, model=model, embedding_model=cfg.embedding_model_name())
         if only:
             from apps.ai_assistant import evaluation

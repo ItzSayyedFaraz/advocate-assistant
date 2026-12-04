@@ -222,7 +222,7 @@ Indexes: GIN on `search_vector`, trigram on names/citations, HNSW on `embedding`
 - `library.Document` (+ `DocumentParagraph`): uploaded official material — title, doc_type, authority, reference, issued_date, language, original file key; unique (source, source_key). `Bookmark.document` (CHECK: exactly one target).
 - `library.Feed`: name (unique), kind (sc_judgments / hc_judgments / act), config JSON, schedule (manual/daily/weekly), mode (new_only/full_check), per_run_limit, enabled, state JSON (archive parts done per year), last_synced_at. `IngestRun.feed`, `IngestRun.trigger`, kind `upload`.
 - `library.LibrarySettings` (one row): auto_sync, daily_hour (0–23), weekly_weekday (0–6), with CHECKs.
-- `ai_assistant.AISettings` (one row): embeddings engine, Ollama URL/models, embedding dims, chat provider (none/ollama/sarvam), Sarvam model. No secrets.
+- `ai_assistant.AISettings` (one row): embeddings engine (hashing/ollama/openai), Ollama URL/models, embedding dims, chat provider (none/ollama/sarvam/openai/anthropic/bedrock), per-provider model names, OpenAI-compatible address, Bedrock region, chat context size and temperature (migration 0003, D-118). No secrets: keys are environment-only.
 - PostgreSQL: GIN + vector column/HNSW also on `library_documentparagraph` (migration 0004).
 
 ## 8. AI assistant (Phase 8)

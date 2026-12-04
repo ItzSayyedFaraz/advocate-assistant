@@ -155,7 +155,7 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| P8.1 | LLM adapter (Ollama now, Sarvam option, Bedrock later), embeddings adapter | Done | D-106, D-112; JSON mode and token counts |
+| P8.1 | LLM adapter (Ollama now, Sarvam option, Bedrock later), embeddings adapter | Done | D-106, D-112, D-118; providers in one registry: Ollama, Sarvam, any OpenAI-compatible service, Claude (Anthropic API / Bedrock); search models Ollama or OpenAI-compatible; context size and temperature are settings. Cloud providers untested against the real services (no keys; faked in tests) |
 | P8.2 | Hybrid search (keyword + meaning) with reranking; named sections; old/new criminal code note | Done | D-113 |
 | P8.3 | Permission-aware retrieval: library + only the linked, visible case's files; `ai.use` permission | Done | D-114 |
 | P8.4 | Answer format per B6.1; every claim linked to a stored paragraph/section; citation check before showing; "no source found" | Done | D-111, D-112 |

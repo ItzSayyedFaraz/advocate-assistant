@@ -27,7 +27,7 @@ from apps.cases.timeline import add_event
 from apps.chambers.permissions import active_membership_or_404, has_perm
 from apps.library.views import IsResearcher
 
-from . import assistant, export, present
+from . import assistant, export, present, providers
 from .models import AISettings, ResearchMessage, ResearchSession
 
 
@@ -66,14 +66,11 @@ def can_see_case(request, s: ResearchSession) -> bool:
 
 def status_json(request) -> dict:
     cfg = AISettings.current()
-    model = {"ollama": f"ollama:{cfg.ollama_chat_model}", "sarvam": f"sarvam:{cfg.sarvam_model}"}.get(
-        cfg.llm_provider, ""
-    )
     return {
         "mode": "sources" if cfg.llm_provider == AISettings.LLM.NONE else "ai",
         "provider": cfg.llm_provider,
-        "model": model,
-        "external": cfg.llm_provider == AISettings.LLM.SARVAM,
+        "model": providers.model_label(cfg),
+        "external": providers.is_external(cfg),
         "can_use": has_perm(request.membership, "ai.use"),
         "embedding_model": cfg.embedding_model_name(),
     }

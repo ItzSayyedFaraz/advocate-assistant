@@ -257,6 +257,9 @@ LIBRARY_INGEST_RUNNER = env("LIBRARY_INGEST_RUNNER", default="celery")  # celery
 EMBEDDINGS_ENGINE = env("EMBEDDINGS_ENGINE", default="hashing")  # hashing (offline) | ollama
 OLLAMA_EMBED_MODEL = env("OLLAMA_EMBED_MODEL", default="bge-m3")  # default only; admins change it in the app
 SARVAM_API_KEY = env("SARVAM_API_KEY", default="")  # secret: environment only, never stored or shown
+OPENAI_COMPAT_API_KEY = env("OPENAI_COMPAT_API_KEY", default="")  # secret: any OpenAI-compatible service
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")  # secret: Claude via the Anthropic API
+# Amazon Bedrock uses the normal AWS credential chain (AWS_* variables, profile or instance role).
 LIBRARY_UPLOAD_MAX_BYTES = env.int("LIBRARY_UPLOAD_MAX_BYTES", default=50 * 1024 * 1024)
 AI_CHAT_TIMEOUT = env.int("AI_CHAT_TIMEOUT", default=900)  # seconds; a laptop CPU model is slow
 AI_RUNNER = env("AI_RUNNER", default="celery")  # celery | thread | inline (answers run in the background)

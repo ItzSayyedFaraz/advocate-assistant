@@ -19,3 +19,4 @@ botocore==1.44.3
 pypdfium2==5.15.2
 pillow==13.0.0
 numpy==2.3.5
+anthropic==2.17.0

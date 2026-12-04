@@ -120,7 +120,7 @@ MIN_COVERAGE_CASE_FILES = 0.3
 MIN_COVERAGE_PASSAGES = 0.6  # share of the question's (weighted) words a passage must contain
 # or: closeness on the meaning scale (0-1) when the coverage is lower. The offline engine only
 # matches shared words (unrelated text still scores ~0.35), so for it meaning alone never qualifies.
-MIN_SEMANTIC = {"hashing": 0.6, "ollama": 0.55}
+MIN_SEMANTIC = {"hashing": 0.6, "model": 0.55}  # "model" = any real embedding model; re-check with ai_eval
 CHUNK_CHARS = 900
 
 
@@ -315,7 +315,7 @@ def _keyword_candidates(
 
 
 def min_semantic() -> float:
-    return MIN_SEMANTIC["hashing" if embeddings.model_name().startswith("hashing") else "ollama"]
+    return MIN_SEMANTIC["hashing" if embeddings.model_name().startswith("hashing") else "model"]
 
 
 DEVANAGARI = re.compile(r"[ऀ-ॿ]")

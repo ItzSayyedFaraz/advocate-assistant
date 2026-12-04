@@ -325,7 +325,10 @@ def test_ai_settings_never_expose_keys_and_reembed_on_model_change(admin, monkey
         ).status_code
         == 400
     )
-    assert admin.patch("/api/v1/ai/settings/", {"sarvam_model": "gpt-4"}, format="json").status_code == 400
+    assert (
+        admin.patch("/api/v1/ai/settings/", {"sarvam_model": "bad model; rm"}, format="json").status_code
+        == 400
+    )
     # a stored vector exists
     services.store_document(mini_pdf(["1. Some text here."]), {"licence": "x", "title": "t"})
     services.embed_pending()
@@ -382,7 +385,10 @@ def test_chat_adapters_send_the_documented_requests(monkeypatch, settings):
         and sent["body"]["stream"] is False
     )
     result = providers.test_connection(cfg)
-    assert result["llm"] == {"ok": True, "sample": "ready"} and result["embeddings"]["model"] == "offline"
+    assert (
+        result["llm"] == {"ok": True, "sample": "ready", "model": "ollama:llama3"}
+        and result["embeddings"]["model"] == "offline"
+    )
 
 
 def test_sync_due_command(monkeypatch):
