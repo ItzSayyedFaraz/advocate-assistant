@@ -211,6 +211,27 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 
 **Later (not in Phase 10):** forum email digests (D-127); a chamber searching its own saved research (D-120 point 2); the home-page e2e test that can fail on a cold start.
 
+## Phase 11 — Hardening for pilot
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P11.1 | Export my data / whole chamber (ZIP of JSON + files) | Done | D-135 |
+| P11.2 | Delete my account: 30-day lock and cancel, chamber closing, erasure by anonymising | Done | D-136 |
+| P11.3 | Retention job: invoices 8 years, audit logs 180 days, exports 7 days | Done | D-137 |
+| P11.4 | Backup/restore commands with encryption, checksums, pruning | Done | D-138 |
+| P11.5 | Production Docker config (Caddy + gunicorn), prod settings, deployment guide | Done (images not built here: no Docker) | D-139, docs/DEPLOYMENT.md |
+| P11.6 | Security regression suite (cross-chamber sweep, junior escalation, file links, forged webhooks, booking race) | Done | D-142 |
+| P11.7 | Accessibility check on 25 pages (en, mr, admin) | Done | D-141 |
+| P11.8 | Installable app (PWA), no push | Done | D-140 |
+| P11.9 | DPDP / CERT-In checklist | Done (items marked for lawyer review) | docs/COMPLIANCE.md |
+| P11.10 | Full regression run | Done | see below |
+
+**Phase 11 checks (05-12-2026):** full regression: backend 443 passed, 1 skipped (the parallel booking race runs on PostgreSQL in CI; 39 new: 10 privacy, 23 security regression, 6 backup), ruff clean, no missing migrations, production `check --deploy` clean apart from OpenAPI naming warnings; frontend 108 Vitest (4 new), typecheck, lint, build clean; Playwright e2e 19/19 (4 new, including the accessibility check on 25 pages). Docker images not built here (no Docker on this machine); the new CI `docker` job builds them.
+
+**Needs the owner / lawyer / accountant before going live:** everything marked ⚖ in docs/COMPLIANCE.md (privacy notice, terms, data-processing agreements, Bar Council review of the directory, breach-notice timelines); a grievance officer and a CERT-In point of contact; NIC/NPL time-server names; retention periods; plus the Phase 10 list (prices, SAC/GSTIN, refund rule, Razorpay keys).
+
+**Later:** forum email digests (D-127); a chamber searching its own saved research (D-120 point 2); browser push notifications (B10.3); inactivity-based erasure; a full manual WCAG audit (keyboard, screen reader).
+
 ## Part B features
 
 ### B1 Roles
@@ -304,15 +325,15 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 |---|---|---|---|
 | B10.1 | In-app + email notifications | 2 | Done (hearing reminders) |
 | B10.2 | WhatsApp/SMS click-to-send links (API later) | 2 | Done |
-| B10.3 | Browser push (PWA) | 2 / 11 | Not started |
+| B10.3 | Browser push (PWA) | later | Not started (owner: installable app only for now, D-140) |
 | B10.4 | Preferences, no duplicates on retry, delivery log | 2 | Done |
 
 ### Cross-cutting (A-rules)
 | ID | Item | Phase | Status |
 |---|---|---|---|
 | X.1 | Audit log infrastructure | 1 | Done |
-| X.2 | Cross-chamber access tests in every module | 1+ | Done for Phase 1–3 modules |
-| X.3 | PWA (installable) | 11 | Not started |
+| X.2 | Cross-chamber access tests in every module | 1+ | Done; route-by-route sweep of every module (D-142) |
+| X.3 | PWA (installable) | 11 | Done (D-140) |
 | X.4 | Hindi UI | later | Architecture ready (add `hi.json`) |
 | X.5 | Marathi-safe PDF output test (श्री, क्ष, ज्ञ, द्ध) | 2 / 4 | Done for receipts (reused in Phase 4) |
 | X.6 | Public directory feature flag (off) | 0 / 6 | Flag exists, default off |

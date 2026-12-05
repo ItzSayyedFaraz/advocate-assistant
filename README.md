@@ -3,7 +3,7 @@
 Practice-management platform for Indian advocates (Marathi-first), with a free client door.
 Everything in development runs **free on your laptop** — see [PROMPT.md](PROMPT.md) and [WORKFLOW.md](WORKFLOW.md).
 
-Current phase: **8 — AI legal assistant (sourced answers, citation checks, evaluation)**. See [docs/STATUS.md](docs/STATUS.md).
+Current phase: **11 — Hardening for pilot (privacy, backups, production setup)**. See [docs/STATUS.md](docs/STATUS.md).
 
 ## One-command setup (Docker)
 
@@ -72,6 +72,6 @@ Without Docker, `npm run test:e2e` uses `backend/.venv` (set `PYTHON=...` to use
 
 ## Docs
 
-- [Architecture](docs/ARCHITECTURE.md) · [Dashboard metrics](docs/METRICS.md) · [Data model](docs/DATA_MODEL.md) · [Status](docs/STATUS.md) · [Decisions](docs/DECISIONS.md) · [Dependencies & licences](docs/DEPENDENCIES.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Dashboard metrics](docs/METRICS.md) · [Data model](docs/DATA_MODEL.md) · [Status](docs/STATUS.md) · [Decisions](docs/DECISIONS.md) · [Dependencies & licences](docs/DEPENDENCIES.md) · [Deployment (production VM)](docs/DEPLOYMENT.md) · [Compliance checklist (DPDP / CERT-In)](docs/COMPLIANCE.md)
 
 Use synthetic data only. Never commit `.env`.

@@ -9,7 +9,7 @@ export interface MembershipSummary {
   role: Role;
   status: MemberStatus;
   permissions: Permissions;
-  chamber: { public_id: string; name: string };
+  chamber: { public_id: string; name: string; closing_due_at?: string | null };
 }
 
 export interface Me {
@@ -23,6 +23,7 @@ export interface Me {
   membership: MembershipSummary | null;
   has_advocate_profile: boolean;
   can_have_advocate_profile: boolean;
+  deletion_due_at?: string | null;
 }
 
 export interface Chamber {

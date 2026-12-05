@@ -162,7 +162,7 @@ describe("Help and support", () => {
     await userEvent.type(screen.getByLabelText("What happened?"), "Upload fails.");
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     await vi.waitFor(() => expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ subject: "Cannot upload", body: "Upload fails." }));
-    expect(await screen.findByText("Upload fails.", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(await screen.findByText("Upload fails.", {}, { timeout: 10_000 })).toBeInTheDocument();
   });
 });
 

@@ -13,6 +13,7 @@ import { api } from "../../lib/api";
 import { ME_KEY, useMe, useUpdateMe } from "../../lib/auth";
 import { applyFieldErrors, errorMessage } from "../../lib/errors";
 import type { Me } from "../../lib/types";
+import { DeleteAccountCard, YourDataCard } from "../privacy/PrivacyCards";
 
 function ProfileSection({ me }: { me: Me }) {
   const { t } = useTranslation();
@@ -183,6 +184,8 @@ export function AccountPage() {
       <PasswordSection />
       <TwoFactorSection me={me} />
       <SessionsSection />
+      <YourDataCard />
+      <DeleteAccountCard me={me} />
     </div>
   );
 }

@@ -32,7 +32,11 @@ class MembershipSummarySerializer(serializers.Serializer):
     chamber = serializers.SerializerMethodField()
 
     def get_chamber(self, m) -> dict:
-        return {"public_id": str(m.chamber.public_id), "name": m.chamber.name}
+        return {
+            "public_id": str(m.chamber.public_id),
+            "name": m.chamber.name,
+            "closing_due_at": m.chamber.closing_due_at,
+        }
 
     def to_representation(self, m):
         data = super().to_representation(m)
@@ -62,8 +66,9 @@ class MeSerializer(serializers.ModelSerializer):
             "membership",
             "has_advocate_profile",
             "can_have_advocate_profile",
+            "deletion_due_at",
         ]
-        read_only_fields = ["public_id", "email", "account_type", "totp_enabled"]
+        read_only_fields = ["public_id", "email", "account_type", "totp_enabled", "deletion_due_at"]
 
     def get_membership(self, user) -> dict | None:
         m = current_membership(user)

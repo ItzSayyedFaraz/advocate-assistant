@@ -14,3 +14,10 @@ createRoot(container).render(
     <App />
   </StrictMode>,
 );
+
+// Installable app + offline page (D-140). Only in the built app: the dev server must not be cached.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  });
+}

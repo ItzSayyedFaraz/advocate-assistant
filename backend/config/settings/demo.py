@@ -26,6 +26,7 @@ DATABASES["default"].setdefault("OPTIONS", {}).update({"timeout": 20, "transacti
 FEATURE_PUBLIC_DIRECTORY = env.bool("FEATURE_PUBLIC_DIRECTORY", default=True)  # noqa: F405
 LIBRARY_INGEST_RUNNER = "thread"
 AI_RUNNER = "thread"
+PRIVACY_EXPORT_RUNNER = "thread"  # data exports (Phase 11) build in a thread: no Celery broker in the demo
 
 # Local demo only: payments are simulated (signed test webhooks, no money), admin console without 2FA.
 PAYMENTS_PROVIDER = env("PAYMENTS_PROVIDER", default="simulated")  # noqa: F405

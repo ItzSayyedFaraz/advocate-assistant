@@ -187,7 +187,9 @@ def test_personal_downloads_area(world):
     assert [d["title"] for d in owner.get("/api/v1/downloads/").json()] == ["My letterhead"]
     assert junior.get("/api/v1/downloads/").json() == []  # personal
     link = owner.get(f"/api/v1/downloads/{item['public_id']}/link/").json()["url"]
-    assert owner.get(link).status_code == 200 and junior.get(link).status_code == 404
+    got = owner.get(link)
+    assert got.status_code == 200 and junior.get(link).status_code == 404
+    got.close()  # release the file handle (Windows cannot delete an open file)
     assert junior.delete(f"/api/v1/downloads/{item['public_id']}/").status_code == 404
     assert owner.delete(f"/api/v1/downloads/{item['public_id']}/").status_code == 204
     client = client_for(make_user("c@example.test", AccountType.CLIENT))

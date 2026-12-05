@@ -7,6 +7,7 @@ from django.core.management import call_command
 
 EXPECTED_MODULES = {
     "core",
+    "privacy",
     "accounts",
     "chambers",
     "audit",

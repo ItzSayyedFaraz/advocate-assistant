@@ -78,6 +78,9 @@ class User(PublicIdModel, AbstractUser):
     totp_enabled = models.BooleanField(default=False)
     # Incrementing this invalidates every existing session ("log out everywhere").
     session_epoch = models.PositiveIntegerField(default=0)
+    # "Delete my account" (Phase 11, D-136): set while the 30-day grace period runs; erased_at once done.
+    deletion_due_at = models.DateTimeField(null=True, blank=True)
+    erased_at = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = "email"
     EMAIL_FIELD = "email"

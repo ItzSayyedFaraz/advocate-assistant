@@ -37,7 +37,7 @@ def _fire_time(hearing_date: dt.date, offset: int, hour: int) -> dt.datetime:
 
 def _recipients(case):
     members = Membership.objects.filter(
-        chamber_id=case.chamber_id, status=Membership.Status.ACTIVE
+        chamber_id=case.chamber_id, status=Membership.Status.ACTIVE, chamber__closing_due_at__isnull=True
     ).select_related("user")
     owners = [m for m in members if m.is_owner]
     assigned_ids = set(case.assigned_members.values_list("pk", flat=True))

@@ -2,11 +2,13 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
 
 import { useUnreadCount } from "../../features/notifications/notifications";
+import { AccountClosingView } from "../../features/privacy/PrivacyCards";
 import { dismissApprovalNotice, usePendingApprovalNotice } from "../../lib/approvals";
 import { hasPermission, isOwner, useLogout, useMe } from "../../lib/auth";
 import { cn } from "../../lib/cn";
 import { useSiteConfig } from "../../lib/site";
 import { Button } from "../ui/Button";
+import { Alert } from "../ui/Card";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -18,10 +20,14 @@ export function AppLayout() {
   const logout = useLogout();
   const navigate = useNavigate();
 
-  const active = me?.membership?.status === "active";
+  const closing = Boolean(me?.deletion_due_at);
+  const chamberClosing = Boolean(me?.membership?.chamber.closing_due_at);
+  const active = me?.membership?.status === "active" && !chamberClosing;
   const directory = Boolean(useSiteConfig().data?.public_directory);
   const unread = useUnreadCount(Boolean(me)).data?.unread ?? 0;
-  const links: { to: string; label: string; end?: boolean }[] = me
+  const links: { to: string; label: string; end?: boolean }[] = me && closing
+    ? [{ to: "/app", label: t("nav.dashboard"), end: true }]
+    : me
     ? [
         { to: "/app", label: t("nav.dashboard"), end: true },
         ...(me.account_type === "client" ? [
@@ -104,8 +110,8 @@ export function AppLayout() {
         </nav>
       </header>
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        <ApprovalNotice />
-        <Outlet />
+        {chamberClosing && !closing ? <Alert tone="warning">{t("privacy.closing.chamber", { name: me?.membership?.chamber.name ?? "" })}</Alert> : null}
+        {me && closing ? <AccountClosingView me={me} /> : (<><ApprovalNotice /><Outlet /></>)}
       </main>
       <footer className="border-t border-border bg-surface">
         <div className="mx-auto max-w-6xl space-y-2 px-4 py-4 text-xs text-fg-muted">

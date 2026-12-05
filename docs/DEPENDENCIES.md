@@ -31,6 +31,7 @@ Licences below were read from the installed package metadata on 02-12-2026.
 | ruff *(dev)* | 0.17.6 | MIT | lint/format |
 | moto[s3] *(dev)* | 5.2.5 | Apache-2.0 | local S3 mock for storage adapter tests |
 | pypdfium2 *(dev)* | 5.15.2 | Apache-2.0 / BSD-3-Clause | rendering PDFs in tests (Marathi conjunct check) |
+| gunicorn | 27.0.1 | MIT | production web server (Phase 11, D-139) |
 
 Transitive (all permissive): amqp, billiard, kombu, vine, click*, asgiref, sqlparse, colorama, prompt_toolkit, Pygments, python-dateutil (BSD); attrs, inflection, jsonschema, referencing, rpds-py, PyYAML, six, tzlocal, wcwidth, pluggy, iniconfig (MIT); coverage, tzdata, packaging (Apache-2.0); typing_extensions (PSF-2.0); uritemplate (BSD/Apache); cffi (MIT-0), pycparser (BSD-3-Clause) via cryptography; greenlet (MIT AND PSF-2.0) via playwright.
 
@@ -76,6 +77,8 @@ Transitive scan of all 265 installed npm packages: MIT 210, Apache-2.0 22, ISC 1
 | ~~minio/minio, minio/mc~~ | AGPL-3.0 | removed in Phase 4 (D-067) |
 | python:3.12-slim, node:24-slim | PSF / MIT | runtimes |
 | Chromium (installed by Playwright) | BSD-3-Clause + bundled third-party | PDF rendering in the backend image |
+| caddy:2-alpine | Apache-2.0 | production: HTTPS, security headers, serves the built app (Phase 11, D-139) |
+| rclone/rclone *(optional, deployment guide)* | MIT | copying encrypted backups off the VM (D-138) |
 
 ### Phase 5 additions
 

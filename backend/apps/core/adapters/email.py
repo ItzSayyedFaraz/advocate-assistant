@@ -56,6 +56,23 @@ TEMPLATES: dict[str, dict[str, tuple[str, str]]] = {
             "निमंत्रित केले आहे.\nस्वीकारण्यासाठी ही लिंक उघडा:\n{link}\n\nहे निमंत्रण ७ दिवस वैध आहे.",
         ),
     },
+    "account_deletion": {
+        "en": (
+            "Your account will be deleted on {date} — Advocate Assistant",
+            "Hello {name},\n\nYou asked us to delete your account. It is now locked and will be erased "
+            "on {date}.\n"
+            "If you are a senior advocate, your chamber's records will be erased then too.\n\n"
+            'Changed your mind? Log in before {date} and choose "Cancel deletion":\n{link}\n\n'
+            "If you did not ask for this, log in now, cancel, and change your password.",
+        ),
+        "mr": (
+            "आपले खाते {date} रोजी हटवले जाईल — ॲडव्होकेट असिस्टंट",
+            "नमस्कार {name},\n\nआपण आपले खाते हटवण्याची विनंती केली आहे. ते आता बंद केले आहे आणि {date} रोजी "
+            "पूर्णपणे हटवले जाईल.\nआपण वरिष्ठ वकील असल्यास, आपल्या चेंबरच्या नोंदीही तेव्हा हटवल्या जातील.\n\n"
+            'विचार बदलला? {date} पूर्वी लॉग इन करा आणि "हटवणे रद्द करा" निवडा:\n{link}\n\n'
+            "ही विनंती आपण केली नसल्यास, लगेच लॉग इन करून रद्द करा आणि पासवर्ड बदला.",
+        ),
+    },
 }
 
 

@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Python
 __pycache__/
@@ -41,3 +42,8 @@ node_modules.broken-*/
 *.log
 
 *.sqlite3-journal
+
+# Production logs and local backups (Phase 11)
+backend/logs/
+backups/
+backend/backups/

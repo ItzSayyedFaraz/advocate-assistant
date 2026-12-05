@@ -86,6 +86,7 @@ docker-compose.yml  local stack
 | forum | headlines, discussions, reasoned votes, pins, moderation | 9 |
 | subscriptions | plans, limits, usage counters, checkout, signed webhooks, GST invoices | 10 |
 | adminconsole | admin console API, support tickets, support-access grants | 10 |
+| privacy | data export (ZIP), account deletion with 30-day lock, erasure, retention job | 11 |
 
 ## 4. Cross-cutting rules (how security is enforced)
 
@@ -153,6 +154,14 @@ Each external service is a small Python interface in `apps/core/adapters/` (crea
 
 CI: `.github/workflows/ci.yml` runs all of the above on every push/PR with Postgres+pgvector and Valkey service containers.
 
-## 8. Deployment (later, Phase 11)
+## 8. Deployment (Phase 11)
 
-Same containers on a low-cost Indian VM: gunicorn instead of runserver, static frontend build served by a reverse proxy (Caddy/nginx) that also proxies `/api`, managed backups. Data stays in India regions.
+`docker-compose.prod.yml` on one low-cost Indian VM (see docs/DEPLOYMENT.md): Caddy serves the built
+React app with automatic HTTPS and security headers and proxies `/api` and `/django-admin` to gunicorn;
+a one-off `migrate` service runs first; Celery worker and beat share the backend image; PostgreSQL and
+Valkey have no public ports; optional Ollama under the `ai` profile. Settings: `config.settings.prod`
+(secure cookies, HSTS, 2FA for admins, no simulated payments, 190-day log files). Nightly encrypted
+backups with `manage.py backup`, copied off the VM; `manage.py restore` for recovery (D-138). The app
+is installable (PWA) and its service worker caches only the app shell, never API data (D-140).
+Privacy: a middleware locks accounts waiting for deletion; the daily `privacy_housekeeping` job erases
+and applies retention (D-136, D-137). Compliance checklist: docs/COMPLIANCE.md.

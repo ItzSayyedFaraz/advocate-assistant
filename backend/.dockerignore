@@ -6,3 +6,10 @@ staticfiles
 .pytest_cache
 .ruff_cache
 .coverage
+.env
+.env.*
+private_media
+logs
+backups
+*.bundle
+e2e_*.log

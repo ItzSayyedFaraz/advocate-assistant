@@ -98,11 +98,15 @@ def active_membership_or_404(user) -> Membership:
         raise NotFound("You are not a member of any chamber.", code="no_chamber")
     if m.status != Membership.Status.ACTIVE:
         raise PermissionDenied("Your access to this chamber is suspended.", code="membership_suspended")
+    if m.chamber.closing_due_at is not None:  # the owner asked to delete their account (D-136)
+        raise PermissionDenied("This chamber is closing; its records will be erased.", code="chamber_closing")
     return m
 
 
 def has_perm(membership: Membership | None, code: str) -> bool:
     if membership is None or membership.status != Membership.Status.ACTIVE:
+        return False
+    if membership.chamber.closing_due_at is not None:
         return False
     if membership.is_owner:
         return True

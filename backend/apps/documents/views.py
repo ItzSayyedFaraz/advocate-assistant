@@ -457,7 +457,7 @@ class SignedFileView(APIView):
         disposition = "inline" if data.get("d") == "inline" else "attachment"
         if data.get("k") == "doc":
             membership = current_membership(request.user)
-            if membership is None or membership.status != "active":
+            if membership is None or membership.status != "active" or membership.chamber.closing_due_at:
                 raise Http404
             version = _version(membership, data["id"])
             ext = files.SIGNATURES[version.mime][1]
@@ -535,7 +535,7 @@ class SignedFileView(APIView):
             from apps.utilities.models import ToolJob
 
             membership = current_membership(request.user)
-            if membership is None or membership.status != "active":
+            if membership is None or membership.status != "active" or membership.chamber.closing_due_at:
                 raise Http404
             job = get_object_or_404(
                 ToolJob,

@@ -284,7 +284,16 @@ Chamber permission `ai.use` added to the catalogue (JSON flags; no migration).
 | ai_assistant.FeedbackSharing | chamber (one-to-one), enabled, agreed_at, agreed_by, stopped_at | Owner's one-time agreement (D-120 2b). |
 | ai_assistant.AnswerFeedback | public_id, message, chamber, user, kind (useful_source/wrong_source/wrong_statement/missing_law), part, position, sources (library ids), missing_act, missing_section, note (never shared), **shared** (copied from FeedbackSharing at the time), language, mode, model_name, review (new/eval_case/glossary/library_gap/retrieval/no_action), review_note, reviewed_by/at, eval_case | One mark per user per statement. Admins see shared rows only, without note or text. |
 
-## 12. Relationship summary
+## 12. Privacy: exports, deletion, retention (Phase 11)
+
+| Table | Key fields | Notes |
+|---|---|---|
+| privacy.DataExport | public_id, user, chamber, scope (personal/chamber), status (pending/running/done/failed), storage_key, size, file_count, error, created_at, finished_at, downloaded_at, expires_at (7 days) | ZIP in private storage; file deleted when expired (D-135). |
+| privacy.DeletionRequest | public_id, user, chamber (SET_NULL), status (pending/cancelled/done), requested_at, due_at (30 days), cancelled_at, completed_at, was_listed | One pending request per user (unique constraint). Kept after erasure as the record that erasure happened (D-136). |
+| accounts.User (new fields) | deletion_due_at, erased_at | Set while waiting / after anonymising ("Former member"). |
+| chambers.Chamber (new fields) | closing_due_at, erased_at | Closing chamber refuses all member access; erased chamber stays as "Closed chamber" so invoices keep their buyer (D-136, D-137). |
+
+## 13. Relationship summary
 
 ```mermaid
 flowchart TB

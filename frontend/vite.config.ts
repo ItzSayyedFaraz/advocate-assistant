@@ -20,6 +20,9 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: { "/api": { target: apiTarget, changeOrigin: false } },
+    // Compile the entry and home page when the server starts, so the first visit is not slow
+    // (the first e2e test used to time out on a cold start).
+    warmup: { clientFiles: ["./src/main.tsx", "./src/App.tsx", "./src/router.tsx", "./src/pages/HomePage.tsx"] },
   },
   test: {
     environment: "jsdom",

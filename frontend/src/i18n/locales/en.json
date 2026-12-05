@@ -112,7 +112,15 @@
     "already_appealed": "You have already appealed this removal.",
     "not_moderator": "Only moderators can do this.",
     "admin_2fa_required": "Turn on two-factor authentication (Account page) before using the admin console.",
-    "provider_error": "The payment service could not be used just now. Please try again later."
+    "provider_error": "The payment service could not be used just now. Please try again later.",
+    "account_deletion_pending": "Your account is waiting to be deleted. Cancel the deletion to use it again.",
+    "chamber_closing": "This chamber is closing; its records will be erased.",
+    "export_required": "Export the whole chamber first (in the last 7 days).",
+    "export_limit": "You can make at most 3 exports a day.",
+    "export_running": "An export is already being prepared.",
+    "admin_cannot_self_delete": "Platform admin accounts are closed by another admin.",
+    "deletion_pending": "Deletion has already been requested.",
+    "no_deletion": "There is no deletion to cancel."
   },
   "accountTypes": {
     "client": "Client",
@@ -2597,7 +2605,8 @@
       "keys": {
         "verify_email": "Verify email",
         "password_reset": "Password reset",
-        "chamber_invite": "Chamber invitation"
+        "chamber_invite": "Chamber invitation",
+        "account_deletion": "Account deletion"
       }
     },
     "jobs": {
@@ -2654,6 +2663,50 @@
         "retrieval": "Search change needed",
         "no_action": "No action"
       }
+    }
+  },
+  "privacy": {
+    "export": {
+      "title": "Your data",
+      "explain": "Download a copy of your data as a ZIP file: readable records (JSON) and the files you uploaded. It is ready in a few minutes and can be downloaded for 7 days.",
+      "personal": "Export my data",
+      "chamber": "Export the whole chamber",
+      "scopes": {
+        "personal": "My data",
+        "chamber": "Whole chamber"
+      },
+      "status": {
+        "pending": "Waiting",
+        "running": "Being prepared",
+        "done": "Ready",
+        "failed": "Failed"
+      },
+      "download": "Download ({{size}})",
+      "until": "until {{date}}",
+      "none": "No exports yet.",
+      "confidential": "The file may contain client information. Keep it safe and do not share it."
+    },
+    "delete": {
+      "title": "Delete my account",
+      "explain": "Your account is locked at once and erased after {{days}} days. Until then you can log in and cancel.",
+      "kept": "Invoices are kept as tax law requires; security logs are kept for 180 days. Everything else is erased.",
+      "forum": "Your forum posts stay so that discussions still make sense, but your name is replaced by \"Former member\".",
+      "owner_one": "You are the senior advocate: the whole chamber (cases, clients, documents, fees, notes, drafts) will be erased. {{count}} other member loses access at once.",
+      "owner_other": "You are the senior advocate: the whole chamber (cases, clients, documents, fees, notes, drafts) will be erased. {{count}} other members lose access at once.",
+      "exportFirst": "First export the whole chamber above and download it. You can delete your account within 7 days of that export.",
+      "admin": "Platform admin accounts are closed by another admin.",
+      "start": "Delete my account…",
+      "password": "Your password",
+      "code": "Two-factor code",
+      "confirm": "Type {{word}} to confirm",
+      "submit": "Delete my account"
+    },
+    "closing": {
+      "title": "Your account is waiting to be deleted",
+      "body": "Your account is locked and will be erased on {{date}}.",
+      "cancelExplain": "Changed your mind? Cancel the deletion and everything works again as before (a cancelled plan stays cancelled; you can choose it again).",
+      "cancel": "Cancel deletion",
+      "chamber": "{{name}} is closing: the senior advocate has asked to delete their account. Its records will be erased and you can no longer open them."
     }
   }
 }

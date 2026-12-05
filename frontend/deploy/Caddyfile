@@ -1,0 +1,55 @@
+# Production web server (D-139). Caddy gets and renews the HTTPS certificate by itself.
+# SITE_DOMAIN and ACME_EMAIL come from .env.production.
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Access logs kept on disk for 190 days (CERT-In: 180 days); the volume is backed up with the logs.
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 50MiB
+			roll_keep_for 4560h
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "camera=(), geolocation=(), payment=(self \"https://api.razorpay.com\"), microphone=(self)"
+		# Razorpay's checkout is the only third-party script; Jitsi opens in its own tab.
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://checkout.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; connect-src 'self' https://*.razorpay.com; img-src 'self' data: blob: https://*.razorpay.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# The API, the payment webhook and Django's own admin pages go to Django.
+	@django path /api/* /django-admin/*
+	handle @django {
+		request_body {
+			max_size 60MB
+		}
+		reverse_proxy backend:8000 {
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+
+	# The app: hashed assets are cached for a year; index.html and the service worker never.
+	handle {
+		root * /srv/www
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@nocache path / /index.html /sw.js /manifest.webmanifest
+		header @nocache Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

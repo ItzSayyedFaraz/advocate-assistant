@@ -3,7 +3,9 @@
 name: advocate-assistant
 
 x-backend: &backend
-  build: ./backend
+  build:
+    context: ./backend
+    target: dev
   env_file: .env
   volumes:
     - ./backend:/app
@@ -59,7 +61,9 @@ services:
     command: celery -A config beat -l info --schedule /tmp/celerybeat-schedule
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: dev
     env_file: .env
     volumes:
       - ./frontend:/app

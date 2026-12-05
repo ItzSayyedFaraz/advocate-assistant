@@ -1,0 +1,118 @@
+# Production stack for one small VM (D-139). See docs/DEPLOYMENT.md.
+#   cp .env.production.example .env.production   (fill in every value)
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Only Caddy is reachable from the internet (ports 80/443). PostgreSQL and Valkey stay private.
+name: advocate-assistant-prod
+
+x-backend: &backend
+  build:
+    context: ./backend
+    target: prod
+  env_file: .env.production
+  restart: unless-stopped
+  volumes:
+    - privatemedia:/app/private_media
+    - applogs:/app/logs
+    - backups:/backups
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  logging: &logging
+    driver: json-file
+    options: { max-size: "20m", max-file: "5" }
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  redis:
+    # Valkey: BSD-licensed, Redis-compatible (D-008)
+    image: valkey/valkey:8.1-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--save", "60", "1", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+
+  backend:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - privatemedia:/app/private_media
+      - applogs:/app/logs
+      - backups:/backups
+      - staticfiles:/app/staticfiles-shared
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule", "/tmp/celerybeat-schedule"]
+    healthcheck: { disable: true }
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./frontend
+      target: prod
+    restart: unless-stopped
+    env_file: .env.production
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddylogs:/var/log/caddy
+      - staticfiles:/srv/static:ro
+    depends_on: [backend]
+    logging: *logging
+
+  # Optional local AI (profile "ai"): docker compose ... --profile ai up -d. Needs 8 GB+ RAM.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    restart: unless-stopped
+    volumes: [ollama:/root/.ollama]
+    logging: *logging
+
+volumes:
+  pgdata:
+  privatemedia:
+  applogs:
+  backups:
+  staticfiles:
+  caddy_data:
+  caddy_config:
+  caddylogs:
+  ollama:

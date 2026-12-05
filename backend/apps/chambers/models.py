@@ -26,6 +26,9 @@ class Chamber(PublicIdModel, TimeStampedModel):
     city = models.CharField(max_length=100, blank=True)
     phone = models.CharField(max_length=20, blank=True)
     email = models.EmailField(blank=True)
+    # Set when the owner asks to delete their account: the chamber is locked, then erased (D-136).
+    closing_due_at = models.DateTimeField(null=True, blank=True)
+    erased_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return self.name

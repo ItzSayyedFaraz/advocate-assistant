@@ -80,3 +80,26 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report
           retention-days: 7
+
+  docker:
+    # Phase 11 (D-139): the production images are built here because the development machine has no Docker.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Production compose file is valid
+        run: |
+          cp .env.production.example .env.production
+          docker compose -f docker-compose.prod.yml --env-file .env.production config --quiet
+      - name: Build backend (prod target)
+        run: docker build --target prod -t aa-backend:ci backend
+      - name: Build frontend (Caddy + built app)
+        run: docker build --target prod -t aa-web:ci frontend
+      - name: Production settings pass Django's deployment checks
+        run: >
+          docker run --rm
+          -e DJANGO_SETTINGS_MODULE=config.settings.prod
+          -e DJANGO_SECRET_KEY=github-actions-build-check-only-not-a-real-secret-0123456789
+          -e DJANGO_ALLOWED_HOSTS=example.test
+          -e DATABASE_URL=sqlite:////tmp/ci.sqlite3
+          -e LOG_DIR=/tmp/logs
+          aa-backend:ci python manage.py check --deploy --fail-level ERROR
