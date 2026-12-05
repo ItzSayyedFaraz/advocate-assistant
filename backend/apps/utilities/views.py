@@ -216,6 +216,15 @@ class JobsView(APIView):
         if tool not in pdfops.OPS:
             raise ValidationError({"tool": ["Choose a tool."]})
         params = clean_params(tool, request.data.get("params", {}))
+        if tool == "ocr":
+            from apps.subscriptions import limits
+
+            left = limits.remaining(request.membership.chamber, "ocr_pages_month")
+            if left == 0:
+                limit = limits.limits_for(request.membership.chamber)["ocr_pages_month"] or 0
+                raise limits.PlanLimitReached("ocr_pages_month", limit, limit)
+            if left is not None:
+                params["plan_pages_left"] = left  # set by the server only; never from the request
         if tool == "ocr" and not get_engine().available():
             raise ValidationError(
                 {"tool": ["Text recognition (OCR) is not installed on this server."]}, code="ocr_unavailable"

@@ -261,20 +261,28 @@ Chamber permission `ai.use` added to the catalogue (JSON flags; no migration).
 
 | Table | Key fields | Notes |
 |---|---|---|
-| subscriptions.Plan | code (free/solo/pro/chamber/ai_addon), name, price_monthly, price_yearly, gst_rate, **limits JSON** (active_cases, juniors, storage_mb, ai_queries_month, ocr_pages_month), is_active | Stored in DB, not hard-coded. |
-| subscriptions.Subscription | chamber, plan, status, period (monthly/yearly), current_period_end, provider_subscription_id | Activated **only** by a verified webhook. |
-| subscriptions.PaymentEvent | provider, event_id (**unique** → idempotency), signature_valid, payload, received_at, processed_at | Handles duplicate/late webhooks. |
-| subscriptions.Invoice | subscription, number (sequential), amount, gst breakdown, pdf (Document) | |
-| subscriptions.UsageCounter | chamber, metric, period, count | Server-side limit enforcement. |
+| subscriptions.Plan | code (free/solo/pro/chamber/ai_addon), kind (base/addon), name_en/mr, description_en/mr, price_monthly, price_yearly, gst_rate, **limits JSON** (active_cases, juniors, storage_mb, ai_queries_month, ocr_pages_month; null = no limit), is_active, sort_order, provider_plan_monthly/yearly | Stored in DB (seeded by migration 0002 with sample prices), edited in the admin console. |
+| subscriptions.BillingProfile | chamber (one-to-one), legal_name, gstin (validated), address, state, email | Buyer details for invoices; owner only. |
+| subscriptions.BillingSettings | legal_name, gstin, address, state, sac_code, invoice_prefix | Single row: the platform as supplier. No secrets. |
+| subscriptions.Subscription | public_id, chamber, plan, kind, period (monthly/yearly), status (created/authenticated/active/past_due/halted/cancelled/expired/abandoned), provider, provider_subscription_id (**unique**), replaces, starts_at, current_period_start/end, cancel_at_period_end, activated_at, ended_at, last_event_at, created_by | Activated **only** by a verified webhook. One live subscription per chamber and kind (constraint). |
+| subscriptions.PaymentEvent | provider, event_id (**unique** → idempotency), event_type, signature_valid, payload (slim: ids, status, amounts only), subscription, result (applied/duplicate/late/ignored/rejected/error), message, occurred_at, received_at, processed_at | Forged events are not stored. |
+| subscriptions.InvoiceSequence | financial_year (unique, e.g. 2026-27), last_number | Row-locked when numbering. |
+| subscriptions.Invoice | public_id, number (unique, PREFIX/FY/000001), subscription, chamber, provider_payment_id (**unique**: one invoice per charge), plan_name, period, period_start/end, taxable_amount, gst_rate, cgst, sgst, igst, total, buyer JSON, supplier JSON, test_mode, issued_at | PDF made on demand from the row. |
+| subscriptions.UsageCounter | chamber, metric, period (YYYY-MM), count | Unique (chamber, metric, period); monthly AI and OCR counts. Other limits are counted live from the records. |
 
 **There is deliberately no relation from Plan/Subscription to anything in `directory`.** A test asserts directory ordering is independent of plan.
 
-## 11. Admin console (Phase 10)
+## 11. Admin console and feedback (Phase 10)
 
-| Table | Key fields |
-|---|---|
-| adminconsole.SupportAccessGrant | chamber, granted_by (advocate), admin_user, scope, expires_at, revoked_at — every use audited |
-| adminconsole.SupportTicket | user, subject, body, status, assignee |
+| Table | Key fields | Notes |
+|---|---|---|
+| adminconsole.SupportTicket | public_id, user, chamber, category, subject, status (open/waiting/closed), assignee, last_activity_at | |
+| adminconsole.TicketMessage | ticket, author, from_support, body | |
+| adminconsole.SupportAccessGrant | public_id, chamber, granted_by (owner), ticket, scope (cases), reason, expires_at (≤ 72 h), revoked_at, revoked_by, first_used_at, uses | Every use audited in the chamber's log. |
+| notifications.EmailTemplate | key, language, subject, body, updated_by | Unique (key, language); overrides of built-in system emails. |
+| drafting.Template (new fields) | platform_review (not_reviewed/reviewed/needs_changes), platform_review_note, platform_reviewed_by, platform_reviewed_at | Built-in templates only. |
+| ai_assistant.FeedbackSharing | chamber (one-to-one), enabled, agreed_at, agreed_by, stopped_at | Owner's one-time agreement (D-120 2b). |
+| ai_assistant.AnswerFeedback | public_id, message, chamber, user, kind (useful_source/wrong_source/wrong_statement/missing_law), part, position, sources (library ids), missing_act, missing_section, note (never shared), **shared** (copied from FeedbackSharing at the time), language, mode, model_name, review (new/eval_case/glossary/library_gap/retrieval/no_action), review_note, reviewed_by/at, eval_case | One mark per user per statement. Admins see shared rows only, without note or text. |
 
 ## 12. Relationship summary
 

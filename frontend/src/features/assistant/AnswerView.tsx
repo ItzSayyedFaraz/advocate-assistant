@@ -5,6 +5,7 @@ import { Alert, Badge } from "../../components/ui/Card";
 import { LoadingState } from "../../components/ui/StateViews";
 import { formatDate } from "../../lib/format";
 import type { AnswerItem, AnswerNote, AnswerPart, AnswerSource, ClaimLabel, ResearchMessageInfo } from "../../lib/types";
+import { MissingLawFeedback, StatementFeedback } from "./AnswerFeedback";
 
 const PARTS: AnswerPart[] = ["facts", "missing", "issues", "sections", "judgments", "counter", "next"];
 const TONE: Record<ClaimLabel, "success" | "info" | "warning" | "danger"> = {
@@ -64,7 +65,7 @@ export function SourceCard({ s }: { s: AnswerSource }) {
   );
 }
 
-function Item({ item, part }: { item: AnswerItem; part: AnswerPart }) {
+function Item({ item, part, msg }: { item: AnswerItem; part: AnswerPart; msg: ResearchMessageInfo }) {
   const { t } = useTranslation();
   return (
     <li className="space-y-2 py-2">
@@ -74,6 +75,7 @@ function Item({ item, part }: { item: AnswerItem; part: AnswerPart }) {
       </div>
       {item.text && (part === "sections" || part === "judgments") ? <p className="text-xs text-fg-muted">{t("assistant.whyIsAiSummary")}</p> : null}
       {item.sources.map((s, i) => <SourceCard key={i} s={s} />)}
+      <StatementFeedback msg={msg} item={item} />
     </li>
   );
 }
@@ -112,7 +114,7 @@ export function AnswerView({ msg }: { msg: ResearchMessageInfo }) {
       {PARTS.filter((p) => msg.parts[p]?.length).map((p) => (
         <section key={p} aria-label={t(`assistant.parts.${p}`)}>
           <h3 className="text-base font-semibold">{t(`assistant.parts.${p}`)}</h3>
-          <ul className="divide-y divide-border">{msg.parts[p].map((item, i) => <Item key={i} item={item} part={p} />)}</ul>
+          <ul className="divide-y divide-border">{msg.parts[p].map((item, i) => <Item key={i} item={item} part={p} msg={msg} />)}</ul>
         </section>
       ))}
       {empty && !msg.notes.some((n) => n.code === "no_source") ? <p className="text-sm text-fg-muted">{t("assistant.nothingShown")}</p> : null}
@@ -122,6 +124,7 @@ export function AnswerView({ msg }: { msg: ResearchMessageInfo }) {
           <div className="mt-2 space-y-2">{msg.other_sources.map((s, i) => <SourceCard key={i} s={s} />)}</div>
         </details>
       ) : null}
+      <MissingLawFeedback msg={msg} />
     </div>
   );
 }

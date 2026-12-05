@@ -784,13 +784,19 @@ export type AnswerSource =
   | (SourceBase & { kind: "case"; document: { public_id: string; title: string }; version: number; part: number; text: string })
   | (SourceBase & { kind: "unknown" });
 export type ClaimLabel = "verified_source" | "ai_summary" | "no_source_found" | "source_missing";
-export interface AnswerItem { text: string; label: ClaimLabel; sources: AnswerSource[] }
+export interface AnswerItem { text: string; label: ClaimLabel; sources: AnswerSource[]; part?: string; position?: number }
+export type FeedbackKind = "useful_source" | "wrong_source" | "wrong_statement" | "missing_law";
+export interface AnswerFeedback {
+  public_id: string; kind: FeedbackKind; part: string; position: number | null;
+  missing_act: string; missing_section: string; note: string; shared: boolean;
+}
 export type AnswerPart = "facts" | "missing" | "issues" | "sections" | "judgments" | "counter" | "next";
 export interface AnswerNote { code: string; act?: string; number?: string; date?: string; has_ipc?: boolean; title?: string; source?: AnswerSource }
 export interface ResearchMessageInfo {
   public_id: string; question: string; status: "pending" | "running" | "done" | "failed"; mode: "ai" | "sources"; model: string;
   error: string; created_at: string; finished_at: string | null; seconds: number;
   parts: Record<AnswerPart, AnswerItem[]>; other_sources: AnswerSource[]; notes: AnswerNote[]; removed_count: number;
+  my_feedback?: AnswerFeedback[];
 }
 export interface ResearchSessionSummary {
   public_id: string; title: string; case: { public_id: string; title: string } | null; saved_to_case: boolean; language: "en" | "mr" | "hi";

@@ -5,6 +5,7 @@ Later: swap EMAIL_BACKEND for a provider backend (Brevo/SES/Zepto); callers do n
 Messages are plain text in the recipient's preferred language (en/mr; falls back to en).
 """
 
+import string
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -58,9 +59,44 @@ TEMPLATES: dict[str, dict[str, tuple[str, str]]] = {
 }
 
 
+def placeholders(template: str) -> set[str]:
+    """The {names} the built-in text of a template uses (the only ones an override may use)."""
+    names: set[str] = set()
+    for subject, body in TEMPLATES[template].values():
+        for text in (subject, body):
+            names |= {f for _, f, _, _ in string.Formatter().parse(text) if f}
+    return names
+
+
+def check_override(template: str, subject: str, body: str) -> list[str]:
+    """Problems with an admin's wording, or []. Only plain {name} placeholders of this template are
+    allowed - no attribute or index access, no format specs (blocks format-string tricks)."""
+    allowed, problems = placeholders(template), []
+    for text in (subject, body):
+        try:
+            parts = list(string.Formatter().parse(text))
+        except ValueError:
+            return ["Unmatched { or } - write {{ or }} for a literal brace."]
+        for _, field, spec, conv in parts:
+            if field is None:
+                continue
+            if field not in allowed or spec or conv:
+                problems.append(f"{{{field}}} is not allowed here. Use only: " + ", ".join(sorted(allowed)))
+    return problems
+
+
+def _override(template: str, language: str):
+    from apps.notifications.models import EmailTemplate
+
+    return EmailTemplate.objects.filter(key=template, language=language).first()
+
+
 def render(template: str, language: str, **context: str) -> Message:
     variants = TEMPLATES[template]
     subject, body = variants.get(language) or variants["en"]
+    custom = _override(template, language if language in variants else "en")
+    if custom is not None and not check_override(template, custom.subject, custom.body):
+        subject, body = custom.subject, custom.body
     return Message(subject=subject.format(**context), body=body.format(**context))
 
 

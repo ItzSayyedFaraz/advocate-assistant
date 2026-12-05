@@ -280,3 +280,82 @@ class EvalRun(models.Model):
 
     def __str__(self) -> str:
         return f"eval {self.created_at:%Y-%m-%d} {self.mode}"
+
+
+class FeedbackSharing(models.Model):
+    """The chamber owner's one-time agreement that feedback **signals** (never client text) may
+    improve the assistant for all users (owner decision D-120, option 2b). Off until agreed."""
+
+    chamber = models.OneToOneField(
+        "chambers.Chamber", on_delete=models.CASCADE, related_name="ai_feedback_sharing"
+    )
+    enabled = models.BooleanField(default=False)
+    agreed_at = models.DateTimeField(null=True, blank=True)
+    agreed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    stopped_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self) -> str:
+        return f"feedback sharing {self.chamber_id}: {self.enabled}"
+
+
+class AnswerFeedback(models.Model):
+    """An advocate's mark on one answer: a statement / source (part + position) or the whole answer
+    (a missing law). Private to the chamber. ``shared`` is fixed when given: true only if the owner
+    had agreed to sharing at that moment; only the structured signal is ever shown outside the chamber."""
+
+    class Kind(models.TextChoices):
+        USEFUL_SOURCE = "useful_source", "Useful source"
+        WRONG_SOURCE = "wrong_source", "Wrong or irrelevant source"
+        WRONG_STATEMENT = "wrong_statement", "Wrong statement"
+        MISSING_LAW = "missing_law", "Law missing"
+
+    class Review(models.TextChoices):
+        NEW = "new", "Not reviewed"
+        EVAL_CASE = "eval_case", "Added as an evaluation question"
+        GLOSSARY = "glossary", "Everyday-word / glossary entry needed"
+        LIBRARY_GAP = "library_gap", "Act or judgment to add to the library"
+        RETRIEVAL = "retrieval", "Search / ranking change needed"
+        NO_ACTION = "no_action", "No action"
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    message = models.ForeignKey(ResearchMessage, on_delete=models.CASCADE, related_name="feedback")
+    chamber = models.ForeignKey("chambers.Chamber", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    part = models.CharField(max_length=20, blank=True)
+    position = models.PositiveIntegerField(null=True, blank=True)
+    # library sources of the marked statement, e.g. ["section:bns:103", "judgment:<uuid>#12"]
+    sources = models.JSONField(default=list, blank=True)
+    missing_act = models.CharField(max_length=120, blank=True)
+    missing_section = models.CharField(max_length=40, blank=True)
+    note = models.CharField(max_length=500, blank=True, help_text="Private to the chamber; never shared.")
+    shared = models.BooleanField(default=False)
+    language = models.CharField(max_length=5, blank=True)
+    mode = models.CharField(max_length=10, blank=True)
+    model_name = models.CharField(max_length=120, blank=True)
+    review = models.CharField(max_length=15, choices=Review.choices, default=Review.NEW)
+    review_note = models.CharField(max_length=500, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    eval_case = models.ForeignKey(
+        EvalCase, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["shared", "review", "-created_at"])]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["message", "user", "part", "position"],
+                condition=models.Q(position__isnull=False),
+                name="one_mark_per_statement",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.kind} on {self.message_id}"

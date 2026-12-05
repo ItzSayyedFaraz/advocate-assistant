@@ -188,6 +188,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.forum.tasks.refresh_headline_feeds",
         "schedule": crontab(minute=20, hour="*/3"),
     },
+    "subscriptions": {
+        "task": "apps.subscriptions.tasks.subscription_housekeeping",
+        "schedule": crontab(minute=40),
+    },
     "library-weekly-digest": {
         "task": "apps.library.tasks.weekly_digest",
         "schedule": crontab(minute=30, hour=7, day_of_week=1),
@@ -269,6 +273,19 @@ LIBRARY_UPLOAD_MAX_BYTES = env.int("LIBRARY_UPLOAD_MAX_BYTES", default=50 * 1024
 AI_CHAT_TIMEOUT = env.int("AI_CHAT_TIMEOUT", default=900)  # seconds; a laptop CPU model is slow
 AI_RUNNER = env("AI_RUNNER", default="celery")  # celery | thread | inline (answers run in the background)
 EMBEDDING_DIMS = env.int("EMBEDDING_DIMS", default=384)  # must match the model; change = re-embed
+
+# --- Subscriptions (Phase 10, D-128..D-131) -----------------------------------
+# razorpay: Razorpay Subscriptions (use TEST-MODE keys until launch) | simulated: local demo/tests only
+PAYMENTS_PROVIDER = env("PAYMENTS_PROVIDER", default="razorpay")
+PAYMENTS_SIMULATED_ALLOWED = env.bool("PAYMENTS_SIMULATED_ALLOWED", default=False)
+RAZORPAY_KEY_ID = env("RAZORPAY_KEY_ID", default="")  # public key id (rzp_test_...)
+RAZORPAY_KEY_SECRET = env("RAZORPAY_KEY_SECRET", default="")  # secret: environment only
+RAZORPAY_WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET", default="")  # secret: environment only
+SUBSCRIPTIONS_ENFORCE_LIMITS = env.bool("SUBSCRIPTIONS_ENFORCE_LIMITS", default=True)
+
+# --- Admin console (Phase 10) -------------------------------------------------
+ADMIN_CONSOLE_REQUIRE_2FA = env.bool("ADMIN_CONSOLE_REQUIRE_2FA", default=True)
+SUPPORT_ACCESS_MAX_HOURS = env.int("SUPPORT_ACCESS_MAX_HOURS", default=72)
 
 # --- Logging: never log passwords, tokens or confidential case text. --------
 LOGGING = {

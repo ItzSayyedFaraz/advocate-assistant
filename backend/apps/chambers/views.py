@@ -26,6 +26,7 @@ from apps.accounts.serializers import MeSerializer, TokenSerializer, validate_ne
 from apps.audit import service as audit
 from apps.audit.models import AuditEvent
 from apps.core.adapters import email as email_adapter
+from apps.subscriptions import limits
 
 from . import serializers as s
 from .models import Invite, Membership, Role
@@ -212,6 +213,11 @@ class InviteListCreateView(APIView):
             )
         token = secrets.token_urlsafe(32)
         role = serializer.validated_data["role"]
+        if role == Role.JUNIOR:  # pending junior invitations count too
+            pending = Invite.objects.filter(
+                chamber=chamber, role=Role.JUNIOR, status=Invite.Status.PENDING, expires_at__gt=timezone.now()
+            ).count()
+            limits.check(chamber, "juniors", adding=1 + pending)
         invite = Invite.objects.create(
             chamber=chamber,
             email=email,
@@ -347,6 +353,8 @@ class InviteAcceptView(APIView):
             raise ValidationError(
                 {"non_field_errors": ["You already belong to a chamber."]}, code="already_member"
             )
+        if invite.role == Role.JUNIOR:
+            limits.check(invite.chamber, "juniors")  # the plan may have changed since the invitation
         try:
             with transaction.atomic():
                 Membership.objects.create(

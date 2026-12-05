@@ -90,6 +90,18 @@ def seed() -> None:
     )
     services.embed_pending()
     seed_forum()
+    seed_platform_admin()
+
+
+PLATFORM_ADMIN = "platform.admin@e2e.test"
+
+
+def seed_platform_admin() -> None:
+    """A staff admin for the admin console (Phase 10); 2FA is not required in e2e settings."""
+    User.objects.create_user(
+        email=PLATFORM_ADMIN, password=E2E_PASSWORD, full_name="Priya Platform (synthetic)",
+        account_type=AccountType.ADMIN, email_verified_at=timezone.now(), is_staff=True,
+    )  # fmt: skip
 
 
 FORUM_USERS = (

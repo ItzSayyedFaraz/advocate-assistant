@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import feedback_views as fv
 from . import research_views as rv
 from . import views
 
@@ -14,4 +15,9 @@ urlpatterns = [
     path("ai/sessions/<uuid:public_id>/messages/", rv.FollowUpView.as_view(), name="ai-session-messages"),
     path("ai/sessions/<uuid:public_id>/save-to-case/", rv.SaveToCaseView.as_view(), name="ai-session-save"),
     path("ai/sessions/<uuid:public_id>/export/", rv.ExportView.as_view(), name="ai-session-export"),
+    path(
+        "ai/messages/<uuid:public_id>/feedback/", fv.MessageFeedbackView.as_view(), name="ai-message-feedback"
+    ),
+    path("ai/feedback/<uuid:public_id>/", fv.FeedbackDetailView.as_view(), name="ai-feedback"),
+    path("ai/feedback-sharing/", fv.FeedbackSharingView.as_view(), name="ai-feedback-sharing"),
 ]

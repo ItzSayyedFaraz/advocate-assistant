@@ -69,6 +69,10 @@ def run(job_id: int) -> None:
             engine=result.engine[:40],
             finished_at=timezone.now(),
         )
+        if result.ocr_pages:
+            from apps.subscriptions import limits
+
+            limits.record(job.chamber, "ocr_pages_month", result.ocr_pages)
     except ToolError as exc:
         _fail(job_id, exc.code, exc.message)
     except Exception as exc:  # noqa: BLE001 - recorded as a failed job, details only in the server log

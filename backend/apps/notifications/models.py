@@ -49,3 +49,23 @@ class DeliveryLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.channel} {self.status}"
+
+
+class EmailTemplate(models.Model):
+    """Platform admin's wording for a system email (overrides the built-in text in
+    apps.core.adapters.email.TEMPLATES). Only the built-in placeholders may be used."""
+
+    key = models.CharField(max_length=40)
+    language = models.CharField(max_length=5)
+    subject = models.CharField(max_length=200)
+    body = models.TextField(max_length=5000)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["key", "language"], name="one_email_template")]
+
+    def __str__(self) -> str:
+        return f"{self.key} ({self.language})"

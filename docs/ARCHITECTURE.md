@@ -84,8 +84,8 @@ docker-compose.yml  local stack
 | library | judgments, bare acts, code mappings, bookmarks, digests | 7 |
 | ai_assistant | LLM/embedding adapters, retrieval, sourced answers | 8 |
 | forum | headlines, discussions, reasoned votes, pins, moderation | 9 |
-| subscriptions | plans, limits, usage, Razorpay test mode, invoices | 10 |
-| adminconsole | verification, support-access grants, moderation tools | 10 |
+| subscriptions | plans, limits, usage counters, checkout, signed webhooks, GST invoices | 10 |
+| adminconsole | admin console API, support tickets, support-access grants | 10 |
 
 ## 4. Cross-cutting rules (how security is enforced)
 
@@ -107,6 +107,10 @@ docker-compose.yml  local stack
 
 **Jobs.** Celery tasks are idempotent (dedupe keys on notifications/reminders) because they may retry. `acks_late` is on.
 
+**Payments and limits (Phase 10).** A plan is switched on only by a signed payment-service webhook (`POST /api/v1/payments/webhook/razorpay/`, HMAC-SHA256 over the raw body, unique event id); the browser is never trusted. Plan limits are checked on the server in each view that adds something (`apps/subscriptions/limits.py`), and nothing is ever removed for being over a limit.
+
+**Admin console (Phase 10).** `/api/v1/admin/...` endpoints require a staff platform admin with two-factor login. Chamber case data is reachable only through `/api/v1/admin/support/<grant>/cases/`, while an owner-granted support access is active; each request is audited in the chamber's log.
+
 **Feature flags.** Settings-based for now (`FEATURE_PUBLIC_DIRECTORY=false`).
 
 ## 5. Adapters (free now → paid later)
@@ -123,7 +127,7 @@ Each external service is a small Python interface in `apps/core/adapters/` (crea
 | SpeechAdapter | Browser Web Speech API (frontend) | Sarvam / Google / self-hosted | 5 |
 | OcrAdapter | Tesseract + OCRmyPDF (eng+hin+mar) | paid OCR API | 5 |
 | LLMAdapter / EmbeddingAdapter | Ollama / BGE-M3 local | Claude via Bedrock (India region) | 6/8 |
-| PaymentAdapter | Razorpay test mode | Razorpay / Cashfree live | 10 |
+| PaymentAdapter (`apps/subscriptions/providers.py`) | Razorpay test mode, or a simulated service that sends signed test webhooks (demo/test/e2e) | Razorpay live | 10 |
 | VideoLinkAdapter | Jitsi link per appointment | paid SDK | 6 |
 
 ## 6. Frontend

@@ -26,3 +26,8 @@ DATABASES["default"].setdefault("OPTIONS", {}).update({"timeout": 20, "transacti
 FEATURE_PUBLIC_DIRECTORY = env.bool("FEATURE_PUBLIC_DIRECTORY", default=True)  # noqa: F405
 LIBRARY_INGEST_RUNNER = "thread"
 AI_RUNNER = "thread"
+
+# Local demo only: payments are simulated (signed test webhooks, no money), admin console without 2FA.
+PAYMENTS_PROVIDER = env("PAYMENTS_PROVIDER", default="simulated")  # noqa: F405
+PAYMENTS_SIMULATED_ALLOWED = True
+ADMIN_CONSOLE_REQUIRE_2FA = env.bool("ADMIN_CONSOLE_REQUIRE_2FA", default=False)  # noqa: F405

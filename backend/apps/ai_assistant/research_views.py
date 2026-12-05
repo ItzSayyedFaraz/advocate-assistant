@@ -26,6 +26,7 @@ from apps.cases.access import get_visible_case, visible_cases
 from apps.cases.timeline import add_event
 from apps.chambers.permissions import active_membership_or_404, has_perm
 from apps.library.views import IsResearcher
+from apps.subscriptions import limits
 
 from . import assistant, export, present, providers
 from .models import AISettings, ResearchMessage, ResearchSession
@@ -158,6 +159,7 @@ class SessionListView(APIView):
                 docs = [str(x) for x in d["case_documents"]]
         elif d["case_documents"]:
             raise ValidationError({"case_documents": ["Link a case first."]})
+        limits.consume(request.membership.chamber, "ai_queries_month")
         session = ResearchSession.objects.create(
             chamber=request.membership.chamber,
             user=request.user,
@@ -228,6 +230,7 @@ class FollowUpView(APIView):
             raise ValidationError({"question": ["Please wait for the current answer first."]}, code="busy")
         if s.messages.count() >= 30:
             raise ValidationError({"question": ["This research has many questions; please start a new one."]})
+        limits.consume(request.membership.chamber, "ai_queries_month")
         msg = ResearchMessage.objects.create(session=s, question=ser.validated_data["question"])
         assistant.start(msg)
         s.refresh_from_db()

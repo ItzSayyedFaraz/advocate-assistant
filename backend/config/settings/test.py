@@ -29,3 +29,7 @@ REST_FRAMEWORK = {
 TOOL_JOB_RUNNER = "inline"
 LIBRARY_INGEST_RUNNER = "inline"
 AI_RUNNER = "inline"
+PAYMENTS_PROVIDER = "simulated"
+PAYMENTS_SIMULATED_ALLOWED = True
+SUBSCRIPTIONS_ENFORCE_LIMITS = False  # earlier phases' tests; tests/test_subscriptions.py turns it on
+ADMIN_CONSOLE_REQUIRE_2FA = False

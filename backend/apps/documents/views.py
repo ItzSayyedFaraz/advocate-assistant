@@ -21,6 +21,7 @@ from apps.cases.timeline import add_event
 from apps.chambers.permissions import IsActiveChamberMember, current_membership
 from apps.core import files, signed_links
 from apps.core.files import DOCX
+from apps.subscriptions import limits
 
 from . import text as text_extract
 from .models import CaseDocument, CaseFolder, DocumentVersion, DownloadItem
@@ -138,6 +139,7 @@ def _folder(case, folder_id):
 
 def _store_version(request, document: CaseDocument, upload, note: str) -> DocumentVersion:
     mime = files.validate_upload(upload, DOC_TYPES, settings_max())
+    limits.check(document.chamber, "storage_mb", upload.size)
     sha = files.sha256_of(upload)
     key = files.store_private(upload, mime, f"documents/{document.chamber_id}")
     upload.seek(0)

@@ -352,6 +352,13 @@ def ocr(inputs: list[InputFile], params: dict, progress: Progress) -> Result:
     count = len(reader.pages)
     existing = page_texts(reader)
     to_do = [i for i in range(count) if params.get("redo") or not has_text(existing[i])]
+    left = params.get("plan_pages_left")
+    if left is not None and len(to_do) > int(left):
+        raise ToolError(
+            "plan_ocr_limit",
+            f"Your plan has {left} OCR pages left this month; this file needs {len(to_do)}.",
+            limit=int(left),
+        )
     if len(to_do) > settings.OCR_MAX_PAGES:
         raise ToolError(
             "too_many_ocr_pages",

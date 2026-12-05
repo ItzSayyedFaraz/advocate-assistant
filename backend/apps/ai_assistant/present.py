@@ -126,7 +126,7 @@ def _claim_ref(c: AnswerClaim) -> tuple[str, int, int | None] | None:
     return None
 
 
-def message_json(msg: ResearchMessage, resolver: Resolver) -> dict:
+def message_json(msg: ResearchMessage, resolver: Resolver, user=None) -> dict:
     claims = list(msg.claims.all())
     sources = (msg.answer or {}).get("sources", [])
     refs = [(s["kind"], s["pk"], s.get("chunk"), s.get("hash", "")) for s in sources]
@@ -144,7 +144,7 @@ def message_json(msg: ResearchMessage, resolver: Resolver) -> dict:
         r = _claim_ref(c)
         group = groups.get((c.part, c.position))
         if group is None:
-            group = {"text": c.text, "label": c.label, "sources": []}
+            group = {"text": c.text, "label": c.label, "sources": [], "part": c.part, "position": c.position}
             groups[(c.part, c.position)] = group
             parts.setdefault(c.part, []).append(group)
         if r:
@@ -186,6 +186,22 @@ def message_json(msg: ResearchMessage, resolver: Resolver) -> dict:
         "other_sources": other,
         "notes": notes,
         "removed_count": stats.get("removed", 0),
+        "my_feedback": [
+            feedback_json(f) for f in msg.feedback.all() if user is not None and f.user_id == user.pk
+        ],
+    }
+
+
+def feedback_json(f) -> dict:
+    return {
+        "public_id": str(f.public_id),
+        "kind": f.kind,
+        "part": f.part,
+        "position": f.position,
+        "missing_act": f.missing_act,
+        "missing_section": f.missing_section,
+        "note": f.note,
+        "shared": f.shared,
     }
 
 
@@ -213,5 +229,7 @@ def session_json(s: ResearchSession, user, can_see_case: bool) -> dict:
         "incident_date": s.incident_date.isoformat() if s.incident_date else None,
         "case_documents": s.case_documents,
         "saved_to_case_at": s.saved_to_case_at.isoformat() if s.saved_to_case_at else None,
-        "messages": [message_json(m, resolver) for m in s.messages.prefetch_related("claims")],
+        "messages": [
+            message_json(m, resolver, user) for m in s.messages.prefetch_related("claims", "feedback")
+        ],
     }

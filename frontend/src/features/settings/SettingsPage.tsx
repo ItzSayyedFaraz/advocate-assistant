@@ -11,6 +11,7 @@ import { isOwner, useMe } from "../../lib/auth";
 import { pick, useCaseTypes } from "../../lib/cases";
 import { errorMessage } from "../../lib/errors";
 import type { ApprovalRule, CaseType, PresetInfo } from "../../lib/types";
+import { FeedbackSharingCard, SupportAccessCard } from "../support/OwnerCards";
 import { useActiveMembers } from "../tasks/tasks";
 
 type StageDraft = { id?: number; name_en: string; name_mr: string };
@@ -291,6 +292,8 @@ export function SettingsPage() {
       <CaseTypes />
       <ReminderSettings />
       <Templates />
+      <FeedbackSharingCard />
+      <SupportAccessCard />
     </div>
   );
 }

@@ -193,6 +193,24 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 
 **Phase 9 checks (04-12-2026):** backend 369 passed (15 new forum tests), ruff clean, no missing migrations; frontend 92 Vitest (7 new), typecheck, lint, build clean; Playwright e2e 14/14 (the home-page status test failed once on a cold start and passed on re-run).
 
+## Phase 10 — Subscriptions and admin console
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| P10.1 | Plans and limits in the database; usage meters; server-side limit checks | Done | D-128, D-129 |
+| P10.2 | Checkout, upgrade, downgrade, cancel; Razorpay adapter (test mode) and simulated service | Done | D-130, D-132 |
+| P10.3 | Signed, idempotent webhooks; late/duplicate events; housekeeping job | Done | D-130 |
+| P10.4 | GST invoice numbers and PDF; billing details; payment history | Done | D-131 |
+| P10.5 | Admin console: verification, users, chambers, plans/billing, tickets, templates, email texts, jobs, audit | Done | D-133 |
+| P10.6 | Help & support tickets; owner-granted, time-limited, logged support access | Done | D-134 |
+| P10.7 | Answer feedback (D-120 option 2b): marks, owner sharing switch, admin review → evaluation case | Done | D-134 |
+
+**Phase 10 checks (05-12-2026):** backend 404 passed (35 new: 24 subscriptions, 11 admin console), ruff clean, no missing migrations; frontend 100 Vitest (8 new), typecheck, lint, build clean; Playwright e2e 15/15 (1 new).
+
+**Needs the owner / accountant before going live:** real plan prices; SAC code, GSTIN and invoice format; the no-refund-on-upgrade rule; Razorpay test keys, plan ids and webhook secret (then live keys); wording of the feedback-sharing agreement (lawyer, DPDP Act 2023).
+
+**Later (not in Phase 10):** forum email digests (D-127); a chamber searching its own saved research (D-120 point 2); the home-page e2e test that can fail on a cold start.
+
 ## Part B features
 
 ### B1 Roles
@@ -202,7 +220,7 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 | B1.2 | Advocate (chamber owner) role | 1 | Done (Phase 1 scope) |
 | B1.3 | Junior advocate role (assigned-only, cannot self-approve) | 1, 3 | Role + permissions done; assignment & approvals in Phase 3 |
 | B1.4 | Staff role (explicit permissions) | 1 | Done (flags enforced per module as built) |
-| B1.5 | Platform admin (no default case-file access) | 1, 10 | Account type done; console Phase 10 |
+| B1.5 | Platform admin (no default case-file access) | 1, 10 | Done (admin console; case data only through owner-granted support access) |
 | B1.6 | Moderator role | 1, 9 | Done (forum moderation queue, actions with reasons, appeals, headlines, feeds) |
 
 ### B2 Client side
@@ -267,19 +285,19 @@ Status values: **Not started** · **In progress** · **Done** (Done = saved in D
 ### B8 Subscriptions
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| B8.1 | Plans & limits in DB | 10 | Not started |
-| B8.2 | Subscribe/upgrade/downgrade/cancel, GST invoice, history | 10 | Not started |
-| B8.3 | Webhook-verified activation (idempotent) | 10 | Not started |
-| B8.4 | Server-side limit enforcement; no effect on directory | 10 | Not started |
+| B8.1 | Plans & limits in DB | 10 | Done (D-128; sample prices) |
+| B8.2 | Subscribe/upgrade/downgrade/cancel, GST invoice, history | 10 | Done (D-130, D-131) |
+| B8.3 | Webhook-verified activation (idempotent) | 10 | Done (D-130, D-132) |
+| B8.4 | Server-side limit enforcement; no effect on directory | 10 | Done (D-129) |
 
 ### B9 Admin console
 | ID | Feature | Phase | Status |
 |---|---|---|---|
-| B9.1 | Advocate verification workflow | 10 | Interim: upload + Django admin decision (Phase 1) |
-| B9.2 | Users, chambers, plans, support tickets | 10 | Not started |
-| B9.3 | Forum moderation, library ingestion, template review, notification templates | 10 | Not started |
-| B9.4 | Job monitor, audit log search | 10 | Not started |
-| B9.5 | Time-limited, logged support access to chambers | 10 | Not started |
+| B9.1 | Advocate verification workflow | 10 | Done (admin console) |
+| B9.2 | Users, chambers, plans, support tickets | 10 | Done (D-133) |
+| B9.3 | Forum moderation, library ingestion, template review, notification templates | 10 | Done (D-133; moderation and library link to their Phase 7b/9 screens) |
+| B9.4 | Job monitor, audit log search | 10 | Done |
+| B9.5 | Time-limited, logged support access to chambers | 10 | Done (D-134) |
 
 ### B10 Notifications
 | ID | Feature | Phase | Status |

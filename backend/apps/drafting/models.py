@@ -90,6 +90,17 @@ class Template(PublicIdModel, TimeStampedModel):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     is_active = models.BooleanField(default=True)
+    # Platform review of built-in templates (admin console, B9). Not a legal-correctness guarantee.
+    platform_review = models.CharField(
+        max_length=15,
+        blank=True,
+        choices=[("reviewed", "Checked by the platform"), ("needs_changes", "Needs changes")],
+    )
+    platform_review_note = models.CharField(max_length=500, blank=True)
+    platform_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    platform_reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["category", "language", "title"]

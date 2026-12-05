@@ -18,6 +18,7 @@ from apps.chambers.models import Membership
 from apps.chambers.permissions import IsActiveChamberMember, IsChamberOwner, has_perm
 from apps.clients.models import Client
 from apps.reviews.actions import run
+from apps.subscriptions import limits
 
 from . import dashboard
 from . import serializers as s
@@ -173,6 +174,8 @@ class CaseListCreateView(APIView):
         membership = request.membership
         require(membership, "cases.create")
         serializer = s.CaseSerializer(data=request.data, context={"membership": membership})
+        if request.data.get("status", Case.Status.ACTIVE) != Case.Status.DISPOSED:
+            limits.check(membership.chamber, "active_cases")
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)
         relations = {k: data.pop(k) for k in RELATION_FIELDS if k in data}
@@ -221,6 +224,11 @@ class CaseDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)
         relations = {k: data.pop(k) for k in RELATION_FIELDS if k in data}
+        if (
+            before["status"] == Case.Status.DISPOSED
+            and data.get("status", before["status"]) != Case.Status.DISPOSED
+        ):
+            limits.check(membership.chamber, "active_cases")  # re-opening counts as an open case
         for key, value in data.items():
             setattr(case, key, value)
         case.save()

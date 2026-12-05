@@ -33,7 +33,10 @@
     "messages": "Messages",
     "research": "Research",
     "assistant": "AI assistant",
-    "forum": "Forum"
+    "forum": "Forum",
+    "subscription": "Plan",
+    "admin": "Admin console",
+    "support": "Help & support"
   },
   "language": {
     "label": "Language",
@@ -102,11 +105,14 @@
     "2fa_disabled": "Two-factor login is not on.",
     "forum_not_verified": "Only advocates verified by the platform can post in the forum.",
     "pin_limit": "You already have a pinned discussion. Unpin it first.",
+    "plan_limit": "Your plan's limit has been reached. Change your plan (Plan page) to add more, or for a monthly limit wait until the 1st.",
     "already_reported": "You have already reported this.",
     "already_voted": "You have already voted in this poll.",
     "poll_closed": "This poll is closed.",
     "already_appealed": "You have already appealed this removal.",
-    "not_moderator": "Only moderators can do this."
+    "not_moderator": "Only moderators can do this.",
+    "admin_2fa_required": "Turn on two-factor authentication (Account page) before using the admin console.",
+    "provider_error": "The payment service could not be used just now. Please try again later."
   },
   "accountTypes": {
     "client": "Client",
@@ -2085,7 +2091,22 @@
     "confirmDelete": "Delete this research and its answers? This cannot be undone.",
     "caseResearch": "Saved research",
     "newResearch": "New research",
-    "noCaseResearch": "No research saved to this case yet."
+    "noCaseResearch": "No research saved to this case yet.",
+    "feedback": {
+      "groupLabel": "Mark this statement",
+      "ask": "Was this right?",
+      "kinds": {
+        "useful_source": "Useful source",
+        "wrong_source": "Wrong or irrelevant source",
+        "wrong_statement": "Wrong statement",
+        "missing_law": "Law missing"
+      },
+      "missingTitle": "Is a law missing from this answer?",
+      "privacy": "Name only the Act and section – no client details. Marks stay in your chamber; they are shared as signals only if your senior advocate agreed in Settings.",
+      "act": "Act",
+      "sectionNo": "Section (optional)",
+      "add": "Add"
+    }
   },
   "forum": {
     "title": "Advocate forum",
@@ -2269,6 +2290,370 @@
       "noAppeals": "No appeals waiting.",
       "removedBecause": "Removed by {{by}}: {{reason}}",
       "appealBy": "Appeal by {{name}}:"
+    }
+  },
+  "subscription": {
+    "title": "Plan and billing",
+    "description": "Your chamber's plan, what it allows, and invoices. Client fees never pass through the platform; only this software subscription is paid online.",
+    "simulatedBanner": "Test mode: payments here are simulated. No money is charged.",
+    "current": "Current plan",
+    "freeNote": "no payment needed",
+    "pastDue": "The last payment did not go through. The payment service will try again; your plan stays active for a few days.",
+    "completePayment": "Complete payment",
+    "dropChange": "Drop this change",
+    "usedOf": "{{used}} of {{limit}}",
+    "usedNoLimit": "{{used}} (no limit)",
+    "noLimit": "No limit",
+    "notEnforced": "Limits are switched off on this server.",
+    "overLimitNote": "Going over a limit never deletes anything. You only cannot add more until you upgrade, or until the monthly count starts again on the 1st.",
+    "cancel": "Cancel {{plan}}",
+    "cancelConfirm": "Cancel this plan? It stays active until the end of the paid period, then your chamber moves to Free. Nothing is deleted. Paid amounts are not refunded.",
+    "ownerManages": "Only the senior advocate (chamber owner) can change the plan.",
+    "plans": "Plans",
+    "addons": "Add-ons",
+    "period": "Billing period",
+    "periods": {
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "per": {
+      "monthly": "/ month",
+      "yearly": "/ year"
+    },
+    "gst": "{{rate}}% GST",
+    "free": "Free",
+    "yourPlan": "Your plan",
+    "choose": "Choose",
+    "switch": "Switch to this",
+    "changeRules": "A more expensive plan starts as soon as it is paid (the unused part of the old plan is not refunded). A cheaper plan, or a change to yearly, starts when the current paid period ends.",
+    "directoryNote": "Your plan never changes whether or where you appear in the client directory.",
+    "billingFirst": "Fill in the billing details below first (name and state are printed on the invoice).",
+    "renewsOn": "renews on {{date}}",
+    "endsOn": "ends on {{date}}",
+    "startsOn": "starts on {{date}}",
+    "limits": {
+      "active_cases": "Open cases",
+      "juniors": "Junior advocates",
+      "storage_mb": "Case file storage",
+      "ai_queries_month": "AI questions a month",
+      "ocr_pages_month": "OCR pages a month"
+    },
+    "status": {
+      "created": "Waiting for payment",
+      "authenticated": "Paid, starts later",
+      "active": "Active",
+      "past_due": "Payment failed, retrying",
+      "halted": "Stopped: payments failed",
+      "cancelled": "Cancelled",
+      "expired": "Ended",
+      "abandoned": "Not paid"
+    },
+    "billing": {
+      "title": "Billing details",
+      "legalName": "Name on invoice",
+      "gstin": "GSTIN (optional)",
+      "gstinHint": "Only if you are registered for GST.",
+      "state": "State",
+      "email": "Email for invoices",
+      "address": "Address",
+      "saved": "Billing details saved."
+    },
+    "invoices": {
+      "title": "Invoices and payments",
+      "number": "Number",
+      "date": "Date",
+      "plan": "Plan",
+      "total": "Total",
+      "pdf": "PDF",
+      "test": "Test",
+      "none": "No invoices yet.",
+      "history": "Payment history",
+      "outcome": {
+        "paid": "Paid",
+        "failed": "Failed"
+      }
+    },
+    "checkout": {
+      "title": "Payment",
+      "amount": "{{price}} + {{rate}}% GST = {{total}}",
+      "startsLater": "This change starts on {{date}}, when your current paid period ends.",
+      "active": "Payment confirmed. The plan is active.",
+      "scheduled": "Payment authorised. The new plan starts when the current period ends.",
+      "simulated": "Test mode: choose what the payment service should report. No money is charged; the result arrives as a signed test webhook, as with the real service.",
+      "payTest": "Simulate successful payment",
+      "failTest": "Simulate failed payment",
+      "failed": "The payment failed. You can try again.",
+      "pay": "Pay with Razorpay",
+      "waiting": "Waiting for the payment service to confirm…",
+      "scriptError": "The Razorpay payment window could not be loaded. Check your connection and try again.",
+      "webhookNote": "The plan starts only after the payment service confirms the payment to our server.",
+      "back": "Back to plan and billing"
+    }
+  },
+  "support": {
+    "title": "Help and support",
+    "description": "Ask the platform team for help. You will get a reply here and a notification.",
+    "new": "New request",
+    "noConfidential": "Do not paste client names, case facts or documents here. Describe the problem in general terms.",
+    "category": "Topic",
+    "categories": {
+      "account": "Account and login",
+      "billing": "Plan and payments",
+      "verification": "Advocate verification",
+      "technical": "Something does not work",
+      "other": "Other"
+    },
+    "subject": "Subject",
+    "body": "What happened?",
+    "send": "Send",
+    "mine": "Your requests",
+    "none": "No requests yet.",
+    "status": {
+      "open": "Open",
+      "waiting": "Reply from support",
+      "closed": "Closed"
+    },
+    "fromSupport": "Support ({{name}})",
+    "reply": "Your reply",
+    "sendReply": "Send reply",
+    "close": "Close request",
+    "back": "All requests",
+    "accessHint": "If support needs to see your case list, the senior advocate can give time-limited access in"
+  },
+  "supportAccess": {
+    "title": "Support access to your cases",
+    "explain": "Platform admins cannot see your cases. If support needs to, you can allow it for a limited time: they see only the case list and case details (no documents, notes, client contacts or fees). Every look appears in your Activity log and you can stop it at any time.",
+    "for": "Allow for",
+    "hours_one": "{{count}} hour",
+    "hours_other": "{{count}} hours",
+    "ticket": "For request",
+    "noTicket": "No request",
+    "reason": "Reason (optional)",
+    "grant": "Allow access",
+    "active": "Active",
+    "revoked": "Stopped",
+    "expired": "Ended",
+    "until": "until {{date}}",
+    "uses_one": "viewed {{count}} time",
+    "uses_other": "viewed {{count}} times",
+    "revoke": "Stop now"
+  },
+  "feedbackSharing": {
+    "title": "Help improve AI answers for all advocates",
+    "what": "Your team can mark AI answers (useful source, wrong source, wrong statement, law missing). The marks always stay in your chamber. If you agree, they may also help improve answers for everyone:",
+    "shared": "Shared: only which library source was useful or wrong, which Act or section was missing, and that a statement was wrong.",
+    "never": "Never shared: client names, facts, questions, answer text, private notes or anything from your case files.",
+    "review": "A platform admin reviews each signal; nothing trains an AI model automatically.",
+    "on": "Sharing is on (agreed by {{name}} on {{date}}).",
+    "off": "Sharing is off. Marks stay in your chamber only.",
+    "agree": "I agree to share these signals",
+    "stop": "Stop sharing"
+  },
+  "admin": {
+    "title": "Admin console",
+    "description": "Platform administration. Chamber case files are not visible here unless an advocate grants support access.",
+    "onlyAdmins": "Only platform admins can open the admin console.",
+    "sections": "Admin sections",
+    "tabs": {
+      "overview": "Overview",
+      "verification": "Verification",
+      "users": "Users",
+      "chambers": "Chambers",
+      "plans": "Plans & billing",
+      "tickets": "Support tickets",
+      "templates": "Templates",
+      "emails": "Email texts",
+      "jobs": "Background jobs",
+      "audit": "Audit log",
+      "support": "Support access",
+      "feedback": "AI feedback"
+    },
+    "show": "Show",
+    "all": "All",
+    "search": "Search",
+    "none": "Nothing here.",
+    "saved": "Saved.",
+    "back": "Back to admin console",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} · {{count}} in all",
+    "overview": {
+      "verification": "verification requests waiting",
+      "tickets": "open support tickets",
+      "support": "active support grants",
+      "feedback": "new AI feedback signals",
+      "plans": "payment errors (24 h)",
+      "reports": "open forum reports",
+      "people": "People",
+      "chambers": "Chambers",
+      "onPlan": "On {{plan}}",
+      "otherTools": "Other tools",
+      "moderation": "Forum moderation",
+      "library": "Research library: imports and sources"
+    },
+    "verification": {
+      "enrolment": "Enrolment {{number}} of {{date}}",
+      "sent": "sent {{date}}",
+      "changed": "The profile's enrolment details have changed since this request; approving will not mark the profile verified.",
+      "certificate": "Open the uploaded certificate",
+      "reason": "Reason (shown to the advocate; required to reject)",
+      "approve": "Mark verified",
+      "reject": "Reject",
+      "none": "No requests.",
+      "statuses": {
+        "pending": "Waiting",
+        "verified": "Verified",
+        "rejected": "Rejected",
+        "all": "All"
+      }
+    },
+    "users": {
+      "type": "Account type",
+      "reason": "Reason (required)",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "inactive": "Deactivated",
+      "joined": "Joined {{date}}",
+      "lastLogin": "last login {{date}}",
+      "neverLoggedIn": "never logged in"
+    },
+    "chambers": {
+      "noCaseData": "Account information only. Case data needs support access from the owner.",
+      "members": "Members",
+      "usage": "Usage",
+      "subscriptions": "Subscriptions",
+      "memberCount_one": "{{count}} member",
+      "memberCount_other": "{{count}} members"
+    },
+    "plans": {
+      "title": "Plans and limits",
+      "note": "Prices are before GST. Changing a price does not change subscriptions already running at the payment service. Leave a limit empty for no limit.",
+      "subscribers_one": "{{count}} subscriber",
+      "subscribers_other": "{{count}} subscribers",
+      "inactive": "Not offered",
+      "nameEn": "Name (English)",
+      "nameMr": "Name (Marathi)",
+      "gst": "GST %",
+      "monthly": "Price per month (₹)",
+      "yearly": "Price per year (₹)",
+      "active": "Offered",
+      "emptyNoLimit": "Empty = no limit",
+      "providerMonthly": "Razorpay plan id (monthly)",
+      "providerYearly": "Razorpay plan id (yearly)"
+    },
+    "billing": {
+      "title": "Invoice details and payment service",
+      "provider": "Payment service",
+      "keys": "API keys",
+      "testKeys": "test-mode keys",
+      "liveKeys": "LIVE keys",
+      "notSet": "not set",
+      "set": "set",
+      "webhook": "Webhook secret",
+      "notReady": "Legal name, GSTIN and address are not complete: invoices say \"not a tax invoice\".",
+      "legalName": "Platform legal name",
+      "sac": "Service code (SAC)",
+      "sacHint": "Ask the platform's accountant.",
+      "prefix": "Invoice number prefix",
+      "events": "Payment events (webhooks)"
+    },
+    "tickets": {
+      "none": "No tickets.",
+      "assignMe": "Assign to me",
+      "reply": "Reply to the user",
+      "setStatus": "Status",
+      "keepStatus": "Keep / waiting for user",
+      "send": "Send",
+      "openGrant": "Open the support view",
+      "grantEnded": "Support access ended",
+      "statuses": {
+        "open": "Open",
+        "waiting": "Waiting for user",
+        "closed": "Closed",
+        "all": "All"
+      }
+    },
+    "templates": {
+      "title": "Built-in drafting templates",
+      "explain": "Review the platform's own templates. A review is not a guarantee of legal correctness; advocates still check every draft.",
+      "reviewed": "Checked",
+      "needs_changes": "Needs changes",
+      "notReviewed": "Not reviewed",
+      "hidden": "Hidden",
+      "note": "Note",
+      "markReviewed": "Mark checked",
+      "markNeedsChanges": "Needs changes",
+      "hide": "Hide from advocates",
+      "show": "Show to advocates"
+    },
+    "emails": {
+      "title": "System email texts",
+      "explain": "Change the wording of system emails. Only the placeholders listed may be used; {link} must stay.",
+      "custom": "Changed",
+      "placeholders": "Placeholders: {{list}}",
+      "subject": "Subject",
+      "body": "Text",
+      "reset": "Back to the original",
+      "keys": {
+        "verify_email": "Verify email",
+        "password_reset": "Password reset",
+        "chamber_invite": "Chamber invitation"
+      }
+    },
+    "jobs": {
+      "last24": "Last 24 hours",
+      "tools": "PDF tools",
+      "ai": "AI answers",
+      "emails": "Emails",
+      "payments": "Payment webhooks",
+      "due": "Subscriptions past their period end",
+      "stuck_one": "{{count}} stuck",
+      "stuck_other": "{{count}} stuck",
+      "nothing": "none",
+      "privacy": "Counts and error codes only; file names and contents are never shown.",
+      "failures": "Recent tool failures",
+      "imports": "Library imports",
+      "evals": "AI evaluations"
+    },
+    "audit": {
+      "action": "Action starts with",
+      "actor": "Person (email)",
+      "chamber": "Chamber",
+      "from": "From",
+      "to": "To",
+      "system": "system"
+    },
+    "support": {
+      "title": "Active support access",
+      "explain": "Chamber owners grant this for a limited time. Every look is logged in their Activity log.",
+      "none": "No chamber has granted access right now.",
+      "viewTitle": "Support view: {{name}}",
+      "logged": "Read only. Every look is recorded in the chamber's Activity log. Access ends {{date}}.",
+      "documents_one": "{{count}} document (not viewable here)",
+      "documents_other": "{{count}} documents (not viewable here)",
+      "noHearings": "No hearings recorded.",
+      "noCases": "No cases."
+    },
+    "feedback": {
+      "title": "AI feedback signals",
+      "explain": "Only from chambers whose owner agreed to share. You see the signal only – never the question, facts, answer text or chamber.",
+      "none": "No signals to review.",
+      "outcome": "What was done",
+      "note": "Note",
+      "record": "Record",
+      "evalCode": "Evaluation code",
+      "expected": "Expected sections",
+      "question": "Synthetic question",
+      "syntheticOnly": "Write a new question with made-up facts. Never copy a chamber's research.",
+      "noLibrarySource": "no library source",
+      "reviews": {
+        "new": "Not reviewed",
+        "eval_case": "Added as an evaluation question",
+        "glossary": "Everyday-word entry needed",
+        "library_gap": "Add to the library",
+        "retrieval": "Search change needed",
+        "no_action": "No action"
+      }
     }
   }
 }

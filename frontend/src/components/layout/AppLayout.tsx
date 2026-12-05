@@ -51,6 +51,9 @@ export function AppLayout() {
         ...(me.account_type !== "client" ? [{ to: "/app/chamber", label: t("nav.chamber") }] : []),
         ...(me.can_have_advocate_profile ? [{ to: "/app/advocate-profile", label: t("nav.advocateProfile") }] : []),
         ...(isOwner(me) ? [{ to: "/app/settings", label: t("nav.settings") }, { to: "/app/audit", label: t("nav.audit") }] : []),
+        ...(active && me.account_type !== "client" ? [{ to: "/app/subscription", label: t("nav.subscription") }] : []),
+        ...(me.account_type === "admin" ? [{ to: "/app/admin", label: t("nav.admin") }] : []),
+        { to: "/app/support", label: t("nav.support") },
         { to: "/app/account", label: t("nav.account") },
       ]
     : [
