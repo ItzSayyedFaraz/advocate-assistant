@@ -21,6 +21,8 @@ ignore = ["S101"]  # assert is fine in tests
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106"]
 "config/settings/test.py" = ["S105"]
+# Demo-only seed (refuses to run outside the demo settings): long synthetic texts and the published demo password.
+"apps/core/management/commands/seed_demo.py" = ["E501", "S105"]
 # Long message texts, CSS and font ranges read better unbroken.
 "apps/reminders/templates.py" = ["E501"]
 "apps/core/adapters/pdf.py" = ["E501"]

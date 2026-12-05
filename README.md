@@ -72,6 +72,6 @@ Without Docker, `npm run test:e2e` uses `backend/.venv` (set `PYTHON=...` to use
 
 ## Docs
 
-- [Architecture](docs/ARCHITECTURE.md) · [Dashboard metrics](docs/METRICS.md) · [Data model](docs/DATA_MODEL.md) · [Status](docs/STATUS.md) · [Decisions](docs/DECISIONS.md) · [Dependencies & licences](docs/DEPENDENCIES.md) · [Deployment (production VM)](docs/DEPLOYMENT.md) · [Compliance checklist (DPDP / CERT-In)](docs/COMPLIANCE.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Dashboard metrics](docs/METRICS.md) · [Data model](docs/DATA_MODEL.md) · [Status](docs/STATUS.md) · [Decisions](docs/DECISIONS.md) · [Dependencies & licences](docs/DEPENDENCIES.md) · [Deployment (production VM)](docs/DEPLOYMENT.md) · [Compliance checklist (DPDP / CERT-In)](docs/COMPLIANCE.md) · [Demo guide & video tour](docs/DEMO_GUIDE.md)
 
 Use synthetic data only. Never commit `.env`.

@@ -47,3 +47,6 @@ node_modules.broken-*/
 backend/logs/
 backups/
 backend/backups/
+
+# Demo tour video output (playwright.tour.config.ts)
+frontend/demo-tour-output/
